@@ -1,5 +1,12 @@
 # Artwork-cache regression tests
 
+Disk identity is `sha256-` followed by 64 lowercase hexadecimal digits, computed from the full request URL's UTF-8
+bytes. Equal-length Java hash collisions are exercised in both fetch orders, alongside a noncolliding control and
+same-URL reuse. Query order, percent-encoding, Unicode fragments and a long query retain separate exact identities;
+filenames remain bounded. Fresh legacy entries are neither adopted nor migrated, online or offline. The resulting
+one-time cold network-art cache does not delete user artwork, package/provider sources, or the separate custom-tile
+store; unverified old files age out through normal pruning. See [cache compatibility](../../launcher-ui/README.md#network-artwork-cache-compatibility).
+
 The contract is bounded: transport exceptions, declared Content-Length mismatches,
 unsolicited HTTP 206/Content-Range responses, and decoder-null results retain
 usable stale bytes. A usable decode permits best-effort atomic replacement; a
@@ -29,6 +36,13 @@ client EOF to check connection release on each rejection branch. Valid chunked
 and close-delimited bodies without Content-Length still promote; a chunked body
 missing its final chunk retains stale bytes. These are host transport checks,
 not proof of Android gzip/transparent-decompression behavior.
+
+A host lifecycle control exercises actual immediate/delayed RAM trim, callback replacement and TMDB memory eviction,
+while checking that the disk entry remains. Handler scheduling and LruCache eviction are observed through boundary
+fakes; this is not Android Looper/lifecycle acceptance. The original fetch controls still fail on unexpected UI or
+memory-cache reads/writes. Existing test bodies are preserved apart from the three disk-seed paths' new filename.
+`CLEANYOURTV_PRODUCTION_SRC` can point at selected exact-base Java sources for paired negative controls (the legacy
+seed-dependent tests must use their original harness when exercising that old filename format).
 
 `BitmapFactory` uses genuine JVM ImageIO PNG decoding. `Bitmap` wraps the decoded
 pixels; unused Android handler/cache/UI boundaries are stubs that fail if called.
