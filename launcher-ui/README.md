@@ -82,8 +82,31 @@ TV_HOST=192.168.1.50 launcher-ui/config.sh --reset
 ## config.json
 
 Each new file is applied once, the next time Home opens, as if those choices were made on the TV; what is changed on
-the TV afterwards wins until the next push. Every key is optional, and a value the app does not accept is skipped and
-logged, never guessed. [`config.example.json`](config.example.json) has them all.
+the TV afterwards wins until the next push. Every key is optional. The complete candidate is validated before any
+settings, remote files, language or system screensaver selection are changed. Malformed input, a wrong JSON type
+(including strings in place of booleans), or an exceeded limit rejects the whole candidate without advancing its
+apply-once stamp. Unknown keys are ignored. [`config.example.json`](config.example.json) has all supported keys.
+
+Correctly typed but unsupported optional values are skipped with a fixed, value-free warning: enum choices, currency,
+TMDB key/region, package/button/action/provider/tile entries, and incomplete or out-of-range cities. A remote without
+buttons or with an unsupported button entry is skipped as a whole; malformed nested JSON types reject the candidate.
+A malformed `sports_items` list is never an optional skip: invalid/duplicate targets or blank/control/bidi labels
+reject the complete candidate, including otherwise valid upstream settings. Missing custom keys never write defaults.
+A valid empty list is intentional, not a skipped value. `shelf` wins over `dock_apps`; both are validated. `app_keys`
+is merged after `buttons`, so its accepted entries win for the same id. Limits are 1 MiB of UTF-8 input, 64 nesting
+levels, 1,024 entries per JSON object/array, and 8,192 UTF-16 code units per string/key. Trailing tokens, raw NUL input
+and malformed UTF-8 are rejected. Parsing follows Android org.json's dialect, not a complete RFC conformance validator. Logs never contain config values or parser exception operands.
+
+Optional remote files are staged with rollback copies before live-file replacement. One synchronous settings batch
+contains the choices and the existing hash/length apply-once stamp; language and best-effort system screensaver
+effects run only afterwards. Ordinary caught write failures attempt one rollback; continued write/rollback denial
+can leave a partial result and a retained backup, with a fixed warning. This is **not multi-file or power-loss crash
+atomicity**, and does not serialize other processes or concurrent TV edits. Missing/unreadable files retain the old
+stamp, so temporarily removing and restoring the same file cannot reset later TV edits. Existing legacy stamps are
+not migrated or replayed; the legacy fingerprint's collision limitation remains.
+
+See the [integration contract](../docs/ui/INTEGRATION-CONTRACT.md) and
+[host transaction tests](../tests/tv_config/README.md) for the exact staging, failure and extension boundaries.
 
 | Key | Value | Notes |
 |---|---|---|
@@ -113,6 +136,15 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 
 A button's action is a package, `input:<TV input id>`, `live`, `settings`, `home`, `tmdb:explore`, `tmdb:watchlist`,
 or `""` for what the button did before.
+
+## Network artwork cache compatibility
+
+Network posters, backdrops and title logos now use the SHA-256 of the exact URL's UTF-8 bytes for disk identity.
+There is no URL normalization. Old hash/length entries cannot establish which URL produced them and are never trusted
+or migrated. This causes a **one-time cold network-art cache**: first access needs a successful download, including
+when an old unverified entry is available offline. Old files are left for normal TTL/budget pruning. Once repopulated,
+same-URL disk reuse and usable stale/offline fallback continue as before. Package/provider sources, pushed private PNGs,
+and the separate custom-tile artwork store are unaffected; this is not a rewrite of those caches.
 
 ## More
 

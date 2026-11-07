@@ -25,10 +25,45 @@ manifest pin is `2dafea4809d11773d8fa4571b39df28dafd3f07899e4e4eba0e2205394b85e6
   clock row plus glow/Sports rows; all current languages; `dock_apps` plus the optional polish keys;
   all current screensaver and preference reload logic plus the opt-ins. Home Settings has enough
   focus springs and bounded-height rows for the currency-dependent list.
-- `Images.java` is unchanged from this base. The separately owned disk-key and existing TvConfig
-  validation corrections are intentionally **not** implemented here. TvConfig changes here only
-  preserve the accepted optional glow/Sports contract. The lead must integrate that frozen lane
-  serially and rerun the gates.
+- The serial UNION incorporates custom checkpoint `7ccf46781ffd233a3631937f8da448283ad4c2f7`
+  and correctness checkpoint `b38c374fbd18757bec28049eaf04048ec5a43d68`. Both component commits
+  remain ancestors. Prefs retains all custom getters, persistent opt-ins and the trailer choice,
+  alongside the correctness batch/effect seam. TvConfig uses the complete correctness pipeline;
+  custom values are staged only in its candidate map through the real SportsConfig validator.
+
+## Cache identity and whole-config application
+
+Network-art disk names use SHA-256 over the **exact URL string's UTF-8 bytes**: no normalization
+or ambiguous legacy-key migration. Old hash/length entries are left for ordinary TTL/budget prune.
+This means a **one-time cold network-art cache**: an offline first access cannot reuse those old
+unidentified entries. Once populated, same-URL reuse and usable stale/offline fallback remain.
+Pushed PNGs, package/provider artwork and the separate custom-tile store are not changed.
+Partial/range, declared-length and decoder-null rejection, last-good retention, atomic promotion,
+DISK_LOCK exclusion, nonblocking warm init and delayed RAM trim are preserved. Host ImageIO does
+not establish Android codec equivalence or complete encoded-image validation.
+
+All known config fields, including `focus_glow`, `show_sports` and `sports_items`, are typed,
+bounded and serialized before live mutation. The custom booleans must be JSON booleans; the list
+must pass actual SportsConfig parsing (12 items, labels up to 48 UTF-16 units, no blank/control/
+bidi-control labels or duplicate/unsupported actions). A malformed custom field or a late upstream
+field rejects **the whole candidate**, retaining every setting, optional file, effective language/
+screensaver, preference version and stamp. Omitted custom fields do not stage defaults; `[]` is
+intentional. The global 1 MiB/64-depth/1,024-entry/8,192-unit limits and Android nonrecursive lexer
+guard apply to custom and unknown values too. See the [config contract](README.md#configjson).
+
+Optional remote/button files are staged with rollback copies, then preferences and the **unchanged
+legacy hash/length stamp** are saved in one synchronous batch. Language/screensaver effects occur
+only after success. Corrected files can retry. Unchanged applied or legacy-stamped files never
+replay over later TV edits, even across temporary absence. Legacy stamp collision/old partial-apply
+ambiguity remains; provider close/ack/reset behavior is not redesigned.
+
+Ordinary caught file/settings failures attempt reverse file rollback and one affected-key restore,
+including removal of previously absent keys. Android commit(false) can already have changed memory.
+Persistent denial can leave partial state, a retained backup or unconfirmed disk persistence, with
+fixed warnings. This is **not crash/power-loss/multi-file atomicity**, cross-process visibility or
+protection against concurrent TV/provider edits. Optional secure screensaver selection remains best
+effort after saving the choice. See the [integration contract](../docs/ui/INTEGRATION-CONTRACT.md)
+and [transaction regressions](../tests/tv_config/README.md).
 
 ## Trailer player
 
@@ -73,13 +108,28 @@ failure boundary. Status reads alone perform no network request.
 
 ## Reproducible host checks
 
-From the repository root, with JDK 17–21 and an Android platform jar available:
+From the repository root, with Python 3.9+ (the final receipt uses 3.11), JDK 17–21 and an Android
+platform jar available in `JAVA_HOME` / `ANDROID_HOME`:
+
+```bash
+python3 tests/run_current_integration.py
+```
+
+This committed one-command gate runs the six populations **serially**, checks nonempty/unique test
+identities, reports actual SecurityManager support/skips and refuses source overrides. It clears
+inherited credentials, isolates home/temp under ignored work, and blocks external Python downloads
+by default. If the hash-pinned public JSON test prerequisites are missing, bootstrap just those once
+with `python3 tests/run_current_integration.py --bootstrap-public-json`, then rerun without the flag.
+It writes `work/current-integration/focused-latest.json`; use `--report` to retain a separate receipt.
+No production dependency is added. Individual equivalent suite invocations are:
 
 ```bash
 python3 -m unittest discover -s tests -p test_ui_polish.py -v
 python3 -m unittest discover -s tests -p test_current_upgrade.py -v
 python3 -m unittest discover -s tests -p test_api_diagnostics.py -v
 python3 -m unittest discover -s tests -p test_artwork_cache.py -v
+python3 -m unittest discover -s tests -p test_tv_config_transaction.py -v
+python3 -m unittest discover -s tests -p test_ui_config_keys.py -v
 RELEASE=1 bash launcher-ui/build.sh
 ```
 
@@ -89,12 +139,19 @@ API, without removing assertions. The trailer/Sports and diagnostic controls exe
 methods, not copied selection/state logic. Diagnostics remove the UI harness's Recs fake and run
 the actual Recs class, using a controlled executor and loopback HTTP. Android layout/raster/GPU,
 real PackageManager visibility and physical remote behavior are **not** established by these tests.
-The pinned JSON jar is test-only, not an APK dependency.
+The transaction harness compiles actual TvConfig, Prefs and SportsConfig together against pinned
+Android org.json source, rather than a Sports fake or Python transaction copy. Mixed-config
+regressions cover both field orders, invalid targets/labels/limits, all opt-ins, empty/absent,
+late upstream rejection, corrected retry, legacy stamps/later edits and injected file/settings
+failures, checking complete-state retention and synthetic credential canaries. No prior UI/cache
+test was removed. The pinned JSON jar/source are test-only, not APK dependencies.
 
 Full-root unittest results must be compared against the clean baseline by exact failure/error
 identity. Inherited documentation/dependency/Windows harness failures must not be hidden by a
 focused pass or counted as behavioral TDD RED. Exact commands, exits, counts, hashes and the
-comparison are retained in the ignored per-checkout `work/current-upgrade/` report.
+comparison are retained in the ignored per-checkout `work/current-integration/` report; frozen
+component receipts remain untouched in `work/current-upgrade/`. This candidate is not a claim
+that the inherited non-green full-root suite is green or that old failures are acceptable forever.
 
 ## Release and render gates
 

@@ -19,8 +19,14 @@ TV_CONFIG = UI / "app/src/io/cleanyourtv/ui/TvConfig.java"
 def keys_read():
     """The top-level keys TvConfig.apply reads from config.json (calls on the parsed object `o`)."""
     source = TV_CONFIG.read_text(encoding="utf-8")
-    body = source[source.index("static boolean apply("):source.index("static boolean validTmdbKey(")]
-    return set(re.findall(r'\bo\.(?:has|opt\w*|get\w*)\("([a-z_]+)"', body))
+    # The parser now prevalidates through typed helpers; retain the same key/documentation assertions.
+    match = re.search(r"static (?:synchronized )?boolean apply\(", source)
+    assert match, "TvConfig.apply not found"
+    start = match.start()
+    body = source[start:source.index("static boolean validTmdbKey(")]
+    direct = re.findall(r'\bo\.(?:has|opt\w*|get\w*)\("([a-z_]+)"', body)
+    typed = re.findall(r'\b(?:array|object|string|bool)\(o, "([a-z_]+)"', body)
+    return set(direct) | set(typed)
 
 
 def keys_documented():

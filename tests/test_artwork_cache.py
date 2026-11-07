@@ -48,7 +48,7 @@ class ArtworkCache(unittest.TestCase):
         prod, runtime = cls.work / "production", cls.work / "runtime"
         prod.mkdir()
         runtime.mkdir()
-        src = ROOT / "launcher-ui/app/src/io/cleanyourtv/ui"
+        src = Path(os.environ.get("CLEANYOURTV_PRODUCTION_SRC", ROOT / "launcher-ui/app/src/io/cleanyourtv/ui"))
         cls.command([javac, "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8",
                      "-cp", str(android), "-d", str(prod), str(src / "Images.java"),
                      str(src / "Tmdb.java"), *map(str, (FIXTURES / "compile").rglob("*.java"))])
@@ -75,6 +75,27 @@ class ArtworkCache(unittest.TestCase):
         output = self.command([self.java, "-Djava.awt.headless=true", *flags, "-ea", "-cp", self.cp,
                                "io.cleanyourtv.ui.ArtworkCacheTest", name, str(self.work)])
         self.assertIn("PASS " + name, output)
+
+    def test_ram_trim_lifecycle_preserves_disk(self):
+        self.behavior("trim_lifecycle")
+
+    def test_full_url_unicode_query_identity_has_bounded_filenames(self):
+        self.behavior("identity_variants")
+
+    def test_legacy_entry_is_not_trusted_or_migrated(self):
+        self.behavior("legacy_online")
+
+    def test_legacy_entry_is_not_trusted_offline(self):
+        self.behavior("legacy_offline")
+
+    def test_equal_hash_equal_length_urls_forward(self):
+        self.behavior("identity_forward")
+
+    def test_equal_hash_equal_length_urls_reverse(self):
+        self.behavior("identity_reverse")
+
+    def test_distinct_url_control_and_same_url_reuse(self):
+        self.behavior("identity_control")
 
     def test_close_delimited_unknown_length_promotes(self):
         self.behavior("transport_close_valid")

@@ -47,8 +47,9 @@ until a different configuration is applied, as with existing keys.
 
 Strings such as `"false"`, numbers, objects and null are **not** accepted as booleans. Every
 `sports_items` entry requires a nonblank string `label` (at most 48 UTF-16 code units, no control or
-bidi-override characters) and a string `action`. At most 12 entries are accepted; actions cannot
-repeat. `[]` deliberately leaves the hub empty. An invalid list preserves the last saved list.
+bidi-override/isolate characters) and a string `action`. At most 12 entries are accepted; actions cannot
+repeat. `[]` deliberately leaves the hub empty. An invalid list rejects the whole configuration,
+preserving every prior choice, file, system effect, preference version and apply-once stamp.
 
 Only package names and `input:<TV input ID>` actions validated by the existing `TvConfig` rules
 are accepted. Routing reuses `RemoteKeys.intent`. No URLs, arbitrary intents, shell commands,
@@ -71,8 +72,11 @@ Example (merge with your current configuration; do not replace unrelated setting
 Dish/HDMI is deliberately not preconfigured. Obtain the exact input ID through your normal,
 authorized device-maintenance procedure; set that as the action without changing the physical
 remote's existing mapping. Never publish private input identifiers or account-bearing stream URLs.
-These additions do not change the older apply-once stamping/partial-apply behavior of other keys;
-configuration transactions are outside this change.
+The serial correctness integration stages these custom values with all other settings before
+applying anything; no live Prefs setters run during validation. Omission does not write defaults.
+The unchanged legacy apply-once stamp preserves later TV edits. Caught persistence failures attempt
+bounded rollback, not crash/power-loss or concurrent-edit atomicity. The one-time network-art cold
+cache and exact remaining limits are documented in [Current-upstream offline integration](CURRENT-UPGRADE.md).
 
 ## Stationary overlays
 
@@ -94,7 +98,8 @@ With JDK 17+ and an Android SDK platform available:
 export JAVA_HOME="<JDK path>"
 export ANDROID_HOME="<SDK path>"
 python3 -m unittest discover -s tests -p test_ui_polish.py -v
-(cd launcher-ui && bash build.sh)
+python3 tests/run_current_integration.py
+RELEASE=1 bash launcher-ui/build.sh
 ```
 
 The Python unittest runner compiles the actual Java production files against `android.jar` with

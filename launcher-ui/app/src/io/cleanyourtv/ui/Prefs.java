@@ -44,6 +44,49 @@ final class Prefs {
         version++;
     }
 
+    /** TvConfig's prevalidated, already serialized delta, including the apply-once stamp. */
+    static boolean commitConfig(java.util.Map<String, Object> values) {
+        SharedPreferences settings = sp();
+        java.util.Map<String, ?> before = settings.getAll();
+        try {
+            SharedPreferences.Editor edit = settings.edit();
+            for (java.util.Map.Entry<String, Object> e : values.entrySet()) configValue(edit, e.getKey(), e.getValue());
+            if (!edit.commit()) throw new IllegalStateException("Settings persistence failed");
+        } catch (RuntimeException e) {
+            // Android can update the in-memory map even when commit() returns false. One bounded restore attempt.
+            try {
+                SharedPreferences.Editor restore = settings.edit();
+                for (String key : values.keySet()) configValue(restore, key, before.get(key));
+                if (!restore.commit()) AppLog.w("config.json: settings rollback persistence unconfirmed");
+            } catch (RuntimeException ignored) { AppLog.w("config.json: settings rollback incomplete"); }
+            return false;
+        }
+        version++;
+        synchronized (buttons) { keysStamp = Long.MIN_VALUE; }
+        return true;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void configValue(SharedPreferences.Editor edit, String key, Object value) {
+        if (value == null) edit.remove(key);
+        else if (value instanceof Boolean) edit.putBoolean(key, (Boolean) value);
+        else if (value instanceof Integer) edit.putInt(key, (Integer) value);
+        else if (value instanceof Long) edit.putLong(key, (Long) value);
+        else if (value instanceof Float) edit.putFloat(key, (Float) value);
+        else if (value instanceof java.util.Set) edit.putStringSet(key, (java.util.Set<String>) value);
+        else edit.putString(key, (String) value);
+    }
+
+    /** Only after file promotion and the successful settings batch; never part of validation. */
+    static void configEffects(java.util.Map<String, Object> values) {
+        try {
+            if (values.containsKey("language")) Ui.applyLanguage();
+            if (values.containsKey("screensaver")) applyScreensaverStyle((String) values.get("screensaver"));
+        } catch (RuntimeException e) {
+            AppLog.w("config.json: saved settings, optional system effect unavailable");
+        }
+    }
+
     // MARK: - Language and units
 
     /** "auto", "pt", "en", "es", "de", "ru", "fr", "tr" or "he". */
@@ -105,6 +148,11 @@ final class Prefs {
             return;
         }
         put("screensaver", v);
+        applyScreensaverStyle(v);
+    }
+
+    private static void applyScreensaverStyle(String v) {
+        boolean google = "google".equals(v);
         if (app == null) return;
         android.content.ContentResolver cr = app.getContentResolver();
         if (!google && !GOOGLE_SCREENSAVER.equals(android.provider.Settings.Secure.getString(cr, "screensaver_components"))) return;
@@ -112,7 +160,7 @@ final class Prefs {
         try {
             android.provider.Settings.Secure.putString(cr, "screensaver_components", google ? GOOGLE_SCREENSAVER : own);
         } catch (SecurityException e) {
-            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS: " + e.getMessage());
+            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS");
         }
     }
 
