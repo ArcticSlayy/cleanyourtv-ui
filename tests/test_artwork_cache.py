@@ -40,7 +40,7 @@ class ArtworkCache(unittest.TestCase):
             raise AssertionError("Android platform jar missing")
         # android-34, android-37.0, android-34-ext8: compared by their numbers, like build.sh's sort -V.
         android = max(jars, key=lambda p: tuple(int(n) for n in re.findall(r"\d+", p.parent.name)))
-        work = ROOT / "work/artwork-cache-tests"
+        work = Path(os.environ.get("CLEANYOURTV_TEST_WORK", ROOT / "work")) / "artwork-cache-tests"
         work.mkdir(parents=True, exist_ok=True)
         cls.tmp = tempfile.TemporaryDirectory(dir=work)
         cls.addClassCleanup(cls.tmp.cleanup)

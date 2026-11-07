@@ -45,7 +45,7 @@ class TvConfigProduction(unittest.TestCase):
         if not jars:
             raise AssertionError('Android platform jar missing')
         android = max(jars, key=lambda p: tuple(int(n) for n in re.findall(r'\d+', p.parent.name)))
-        work = ROOT / 'work/tv-config-tests'
+        work = Path(os.environ.get('CLEANYOURTV_TEST_WORK', ROOT / 'work')) / 'tv-config-tests'
         work.mkdir(parents=True, exist_ok=True)
         sources = work / 'json-source'
         sources.mkdir(exist_ok=True)

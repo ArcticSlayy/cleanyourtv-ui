@@ -20,7 +20,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ('test_ui_polish', 'test_current_upgrade', 'test_api_diagnostics',
-           'test_artwork_cache', 'test_tv_config_transaction', 'test_ui_config_keys')
+           'test_artwork_cache', 'test_tv_config_transaction', 'test_ui_config_keys', 'test_error_privacy')
 
 
 def require(ok, message):
@@ -48,7 +48,9 @@ def main():
     require(bool(java and sdk), 'Set JAVA_HOME and ANDROID_HOME before running the complete gate')
     java, sdk = str(java), str(sdk)
     print('Python gate interpreter: ' + sys.executable + ' / ' + sys.version.split()[0], flush=True)
-    tmp = ROOT / 'work/current-integration/tmp'
+    work = Path(os.environ.get('CLEANYOURTV_TEST_WORK', ROOT / 'work/current-integration')).resolve()
+    require(work.is_relative_to(ROOT / 'work'), 'Test work must stay in this checkout ignored work directory')
+    tmp = work / 'tmp'
     home = tmp / 'home'
     home.mkdir(parents=True, exist_ok=True)
     env = {k: os.environ[k] for k in ('PATH', 'SystemRoot', 'WINDIR', 'COMSPEC', 'PATHEXT', 'SystemDrive',
@@ -56,6 +58,8 @@ def main():
     env.update(JAVA_HOME=java, ANDROID_HOME=sdk, TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp), HOME=str(home),
                USERPROFILE=str(home), APPDATA=str(home / 'AppData/Roaming'), LOCALAPPDATA=str(home / 'AppData/Local'),
                PYTHONUTF8='1', PYTHONIOENCODING='utf-8', MSYS_NO_PATHCONV='1')
+    if 'CLEANYOURTV_TEST_WORK' in os.environ:
+        env['CLEANYOURTV_TEST_WORK'] = str(work)
     os.environ.clear()
     os.environ.update(env)
     tempfile.tempdir = str(tmp)

@@ -10,7 +10,8 @@ class ApiDiagnostics(unittest.TestCase):
     def setUpClass(cls):
         harness.UiPolishBehavior.setUpClass()
         cls.java = harness.UiPolishBehavior.java
-        cls.runtime = harness.ROOT / 'work/api-diagnostics/runtime'
+        cls.work = Path(os.environ.get('CLEANYOURTV_TEST_WORK', harness.ROOT / 'work')) / 'api-diagnostics'
+        cls.runtime = cls.work / 'runtime'
         if cls.runtime.exists():
             shutil.rmtree(cls.runtime)
         shutil.copytree(harness.WORK / 'runtime', cls.runtime)
@@ -24,7 +25,7 @@ class ApiDiagnostics(unittest.TestCase):
 
     def behavior(self, name):
         output = harness.UiPolishBehavior.command([self.java, '-ea', '-cp', self.cp,
-            'io.cleanyourtv.ui.DiagnosticsTest', name, str(harness.ROOT / 'work/api-diagnostics' / name)])
+            'io.cleanyourtv.ui.DiagnosticsTest', name, str(self.work / name)])
         self.assertIn('PASS ' + name, output)
 
     def test_missing_key_is_not_fetching(self):

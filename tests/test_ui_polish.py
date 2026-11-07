@@ -17,7 +17,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/ui_polish"
-WORK = ROOT / "work/ui-polish-tests"
+WORK = Path(os.environ.get("CLEANYOURTV_TEST_WORK", ROOT / "work")) / "ui-polish-tests"
 JSON_SHA = "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
 
 

@@ -701,8 +701,9 @@ public class SettingsActivity extends Activity {
                     error = found.isEmpty() ? Ui.tr("Nenhuma cidade com esse nome.", "No city with that name.") : "";
                 } catch (Exception e) {
                     found = new ArrayList<>();
-                    error = Ui.tr("Não deu para buscar agora: ", "Couldn't search now: ") + e.getMessage();
-                    AppLog.w("city search: " + e.getMessage());
+                    error = Ui.tr("Não deu para buscar agora: ", "Couldn't search now: ")
+                            + Ui.tr("OK para buscar de novo.", "OK to search again.");
+                    AppLog.w("city search unavailable");
                 }
                 List<String[]> result = found;
                 String message = error;
@@ -940,7 +941,7 @@ public class SettingsActivity extends Activity {
                     getContext().startActivity(new android.content.Intent("dreamx.two.panel.SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException ex) {
-                    AppLog.w("Google screensaver settings: " + ex.getMessage());
+                    AppLog.w("Google screensaver settings unavailable");
                 }
                 return;
             } else if (focus == 0) {

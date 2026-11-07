@@ -458,7 +458,7 @@ final class HomeApps {
             a.startActivity(intent, ActivityOptions.makeScaleUpAnimation(from, x, y, Math.max(w, 1), Math.max(h, 1)).toBundle());
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            AppLog.w("couldn't open " + it.label + ": " + e.getMessage());
+            AppLog.w("app launch failed");
             return false;
         }
     }
@@ -597,7 +597,7 @@ final class HomeApps {
         try (FileOutputStream out = new FileOutputStream(logo != null ? file : none)) {
             if (logo != null) logo.compress(Bitmap.CompressFormat.PNG, 100, out);
         } catch (IOException e) {
-            AppLog.w("logo not saved: " + e.getMessage());
+            AppLog.w("logo not saved: write failed");
         }
     }
 
