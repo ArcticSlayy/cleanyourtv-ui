@@ -95,6 +95,9 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `hidden_apps` | list of packages | Apps never shown. |
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
+| `focus_glow` | JSON boolean | Optional adaptive focus halo, initially off. See [Optional polish](UI-POLISH.md). |
+| `show_sports` | JSON boolean | Optional offline Sports shortcut hub, initially off. |
+| `sports_items` | array of `{ "label", "action" }` | Validated app/input shortcuts only; at most 12. See [Optional polish](UI-POLISH.md). |
 | `temperature` | `auto`, `C`, `F` | |
 | `clock` | `auto`, `24h`, `12h` | |
 | `screensaver` | `photos`, `aurora`, `google` | `google` is Google TV's own screensaver (a Google Photos album): it needs dreamx enabled and `adb shell pm grant io.cleanyourtv.ui android.permission.WRITE_SECURE_SETTINGS`, or only the choice is saved. |
@@ -113,6 +116,8 @@ or `""` for what the button did before.
 
 ## More
 
+- [Optional polish](UI-POLISH.md): adaptive focus glow, Sports shortcuts and settled overlays.
+- [Current-upstream offline integration](CURRENT-UPGRADE.md): trailer selection, safe picks diagnostics, tests and acceptance gates.
 - [`docs/ui/DESIGN.md`](../docs/ui/DESIGN.md): the design of the home screen.
 - [`docs/ui/TMDB.md`](../docs/ui/TMDB.md): what the app uses from TMDB's API, and what comes next.
 - [CleanYourTV UI's site](https://matheus-caldeira.github.io/cleanyourtv-ui-web/): the same steps, and a form that writes

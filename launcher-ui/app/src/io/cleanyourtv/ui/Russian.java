@@ -13,6 +13,8 @@ final class Russian {
 
     static String text(String english) {
         switch (english) {
+            case "Sports shortcut": return "Ярлык спорта";
+            case "Focus glow": return "Подсветка фокуса";
             case "Live TV": return "Телеканалы";
             case "All Apps": return "Приложения";
             case "Settings": return "Настройки";

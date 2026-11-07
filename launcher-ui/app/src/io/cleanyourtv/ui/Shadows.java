@@ -30,13 +30,18 @@ final class Shadows {
             c.drawRoundRect(shape, r, r, paint);
             return;
         }
+        glow(c, shape, r, blur, paint.getColor());
+    }
+
+    /** Cached halo mask on every SDK. Adds bitmap memory and draw calls when enabled. */
+    void glow(Canvas c, RectF shape, float r, float blur, int color) {
         int radius = Math.max(0, Math.round(r)), b = Math.max(1, Math.round(blur));
         int m = (int) Math.ceil(b * 1.8f) + 1;        // how far the blur spreads outside the shape
         int corner = radius + 2 * m;                  // the slice that holds the curve and the blur on both sides of it
         int w = slices(shape.left - m, shape.right + m, corner, xs, sx);
         int h = slices(shape.top - m, shape.bottom + m, corner, ys, sy);
         Bitmap mask = mask(radius, b, m, w, h);
-        tint.setColor(paint.getColor());
+        tint.setColor(color);
         for (int i = 0; i < 3; i++) {
             if (sy[i + 1] == sy[i]) continue;
             for (int j = 0; j < 3; j++) {

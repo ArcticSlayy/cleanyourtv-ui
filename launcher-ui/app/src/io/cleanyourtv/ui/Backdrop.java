@@ -38,6 +38,17 @@ final class Backdrop {
     final Bitmap lightImage;            // by day: the background (the lightened frosted version, scaled up on screen)
     final int[] nightFrost, nightGlass; // at night: frosted (the bottom drawer's frosted glass) and glass, darkened
     final Bitmap nightImage;            // at night: the background (the darkened frosted version)
+    private int glowColor;
+
+    /** FocusGlow calls only when ON: cache a bounded sample of the existing, untinted software reduction.
+     * Never sample image/wide/tall here: those may be GPU-only or already recycled. */
+    int glowColor() {
+        if (glowColor == 0) {
+            int color = GlowColor.fromPixels(frost);
+            glowColor = color == 0 ? GlowColor.NEUTRAL : color;
+        }
+        return glowColor;
+    }
 
     private Backdrop(Bitmap image, int[] frost, int[] glass, Bitmap wide, Bitmap tall, int[] light, int[] lightGlass,
                      int[] night, int[] nightGlass) {

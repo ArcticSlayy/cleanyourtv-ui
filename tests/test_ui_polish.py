@@ -1,0 +1,150 @@
+"""JVM behavior tests for launcher-ui; no device or credentials.
+
+Run with JAVA_HOME and ANDROID_HOME set:
+  python3 -m unittest discover -s tests -p test_ui_polish.py -v
+Android graphics/framework and app service boundaries (Recs, Scene, HomeData, etc.)
+are faked. Production Java is compiled unchanged and exercised by the Java tests,
+not source extraction or copied selection logic. Graphics fakes record colors and
+work counts; they do not prove Android rasterization, GPU behavior or TV appearance.
+"""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests/ui_polish"
+WORK = ROOT / "work/ui-polish-tests"
+JSON_SHA = "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
+
+
+class UiPolishBehavior(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        java_home = os.environ.get("JAVA_HOME")
+        sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+        if not java_home or not sdk:
+            raise unittest.SkipTest("JVM behavior tests require JAVA_HOME and ANDROID_HOME")
+        javac = str(Path(java_home) / "bin/javac")
+        cls.java = str(Path(java_home) / "bin/java")
+        android = sorted((Path(sdk) / "platforms").glob("android-*/android.jar"))[-1]
+        jar = WORK / "lib/json-20240303.jar"
+        jar.parent.mkdir(parents=True, exist_ok=True)
+        if not jar.exists():
+            jar.write_bytes(urllib.request.urlopen(
+                "https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar",
+                timeout=30).read())
+        if hashlib.sha256(jar.read_bytes()).hexdigest() != JSON_SHA:
+            raise AssertionError("test-only JSON jar checksum mismatch")
+        prod, runtime = WORK / "production", WORK / "runtime"
+        for d in (prod, runtime):
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir(parents=True)
+        src = list((ROOT / "launcher-ui/app/src").rglob("*.java"))
+        src += list((FIXTURES / "compile").rglob("*.java"))
+        cls.command([javac, "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8",
+                     "-cp", str(android), "-d", str(prod), *map(str, src)])
+        cls.cp = os.pathsep.join(map(str, (runtime, prod, jar, android)))
+        cls.command([javac, "-nowarn", "-encoding", "UTF-8", "-cp", cls.cp,
+                     "-d", str(runtime), *map(str, (FIXTURES / "runtime").rglob("*.java")),
+                     str(FIXTURES / "BehaviorTest.java"), str(FIXTURES / "AdaptiveGlowTest.java")])
+
+    @staticmethod
+    def command(args):
+        result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        if result.returncode:
+            raise AssertionError(result.stdout + result.stderr)
+        return result.stdout
+
+    def behavior(self, name):
+        output = self.command([self.java, "-ea", "-cp", self.cp, "io.cleanyourtv.ui.BehaviorTest", name,
+                               str(WORK / name)])
+        self.assertIn("PASS " + name, output)
+
+    def test_glow_persistence(self):
+        self.behavior("glow_persistence")
+
+    def test_glow_draw(self):
+        self.behavior("glow_draw")
+
+    def test_settings_glow(self):
+        self.behavior("settings_glow")
+
+    def test_sports_toggle(self):
+        self.behavior("sports_toggle")
+
+    def test_sports_config(self):
+        self.behavior("sports_config")
+
+    def test_sports_targets(self):
+        self.behavior("sports_targets")
+
+    def test_sports_home(self):
+        self.behavior("sports_home")
+
+    def test_sports_hub(self):
+        self.behavior("sports_hub")
+
+    def test_stationary_overlay(self):
+        self.behavior("stationary_overlay")
+
+    def test_frame_wakeups(self):
+        self.behavior("frame_wakeups")
+
+    def test_sports_bounds(self):
+        self.behavior("sports_bounds")
+
+    def test_settings_city(self):
+        self.behavior("settings_city")
+
+    def test_frame_lifecycle(self):
+        self.behavior("frame_lifecycle")
+
+    def test_config_glow(self):
+        self.behavior("config_glow")
+
+    def adaptive(self, name):
+        output = self.command([self.java, "-ea", "-cp", self.cp, "io.cleanyourtv.ui.AdaptiveGlowTest", name,
+                               str(WORK / name)])
+        self.assertIn("PASS " + name, output)
+
+    def test_adaptive_shelf_brands(self):
+        self.adaptive("shelf_brands")
+
+    def test_adaptive_grid_brands(self):
+        self.adaptive("grid_brands")
+
+    def test_adaptive_artwork(self):
+        self.adaptive("artwork")
+
+    def test_adaptive_safe_artwork(self):
+        self.adaptive("safe_artwork")
+
+    def test_adaptive_off_cache(self):
+        self.adaptive("off_cache")
+
+    def test_adaptive_custom_precedence(self):
+        self.adaptive("custom_precedence")
+
+    def test_adaptive_custom_fallback(self):
+        self.adaptive("custom_fallback")
+
+    def test_adaptive_art_cards(self):
+        self.adaptive("art_cards")
+
+    def test_adaptive_art_cards_off(self):
+        self.adaptive("art_cards_off")
+
+    def test_adaptive_custom_alpha(self):
+        self.adaptive("custom_alpha")
+
+    def test_adaptive_idle_on(self):
+        self.adaptive("idle_on")
+
+
+if __name__ == "__main__":
+    unittest.main()

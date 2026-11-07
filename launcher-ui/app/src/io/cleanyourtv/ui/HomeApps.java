@@ -72,6 +72,29 @@ final class HomeApps {
         float logoInk;      // fraction of the logo with ink (thin logos are drawn larger, with the same "weight")
         float logoScale = 1; // size tweak by eye (compact logos need more)
         boolean connected = true;
+        private int glowColor;
+
+        /**
+         * A vivid custom background wins, then a loaded custom logo, otherwise SHELF's package brand,
+         * then logo/tile artwork, then neutral. Items are replaced on reload: retain only the color.
+         * Called by FocusGlow only when enabled and focused, so OFF does no optional work.
+         */
+        int glowColor() {
+            if (glowColor == 0) {
+                int color = CustomTiles.color(pkg);
+                if (!GlowColor.colorful(color)) color = 0;
+                // Only shelf()'s successful custom load sets this key; configuration can outlive a failed load.
+                boolean customLogo = logo != null && ("custom:" + pkg).equals(key);
+                if (color == 0 && !customLogo) {
+                    String[] brand = known(pkg);
+                    if (brand != null) color = 0xFF000000 | Integer.parseInt(brand[3], 16);
+                }
+                if (color == 0) color = GlowColor.from(logo);
+                if (color == 0) color = GlowColor.from(tile);
+                glowColor = color == 0 ? GlowColor.NEUTRAL : color | 0xFF000000;
+            }
+            return glowColor;
+        }
     }
 
     /**

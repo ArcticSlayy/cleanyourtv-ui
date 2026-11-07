@@ -135,6 +135,16 @@ final class Prefs {
         Ui.applyLanguage();
     }
 
+    /** Optional focus halo; off by default so existing TVs keep the same rendering. */
+    static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
+    static void setFocusGlow(boolean on) { put("focusGlow", on); }
+
+    /** Optional shortcut hub, not a live guide; off until the user enables it. */
+    static boolean showSports() { return sp().getBoolean("showSports", false); }
+    static void setShowSports(boolean on) { put("showSports", on); }
+    static String sportsItems() { return sp().getString("sportsItems", null); }
+    static void setSportsItems(String json) { put("sportsItems", json); }
+
     // MARK: - City
 
     static String city() { return sp().getString("city", Config.CITY).trim(); }
@@ -236,6 +246,12 @@ final class Prefs {
     /** Picks from every provider in the region, not only the ones with an app on the TV. */
     static boolean showAllProviders() { return sp().getBoolean("showAllProviders", false); }
     static void setShowAllProviders(boolean on) { put("showAllProviders", on); }
+
+    // MARK: - Trailer player
+
+    /** The app the Trailer button opens, or "" for the built-in pick (YouTube, then another YouTube-capable player). */
+    static String trailerPlayer() { return sp().getString("trailerPlayer", ""); }
+    static void setTrailerPlayer(String pkg) { put("trailerPlayer", pkg == null ? "" : pkg); }
 
     // MARK: - Remote buttons
 

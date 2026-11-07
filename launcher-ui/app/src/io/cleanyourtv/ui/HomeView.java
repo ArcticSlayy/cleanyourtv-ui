@@ -137,7 +137,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private boolean nightPair;          // the glass holds both photos (day and night), blended by `night`
     private Shader nightGradient;
 
-    // At the top: tabs (0 to 2) and icon-only buttons (3 to 5); the three cards
+    // Existing indices stay stable: tabs 0..2, icons 3..5; optional Sports shortcut is 6.
+    private static final int SPORTS = 6;
+    // At the top: tabs, Sports (when enabled), then the icon buttons; the three cards
     private int tab, topIndex, cardIndex;
     private int widgetIndex;    // with TalkBack on, the drawer's weather (0) or quotes (1) card can take the focus
     private List<Recs.Pick> cards = new ArrayList<>();
@@ -148,8 +150,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final int[] tabFirst = new int[4];          // the run's first page of each tab; [3] = the number of pages
     @SuppressWarnings("unchecked")
     private final List<Recs.Pick>[] tabPicks = new List[3];
-    private final Spring[] topFocus = new Spring[6];
-    private final RectF[] topRects = new RectF[6];
+    private final Spring[] topFocus = new Spring[7];
+    private final RectF[] topRects = new RectF[7];
     private final Spring[] cardFocus = new Spring[3];
     private final RectF[] cardRects = new RectF[3];
     private final List<HomeApps.Item> lightButtons = new ArrayList<>();
@@ -258,6 +260,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final Paint shadowDeep = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shadows shadows = new Shadows();
+    private final FocusGlow focusGlow = new FocusGlow();
     private final Map<Bitmap, BitmapShader> imageShaders = new WeakHashMap<>();
     private final Matrix imageMatrix = new Matrix();
     private final Paint imageFill = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -383,7 +386,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         setContentDescription("CleanYourTV UI");
         drawerLayer.setVisibility(INVISIBLE);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < topFocus.length; i++) {
             topFocus[i] = new Spring(0.26f, 0.85f, 0);
             topRects[i] = new RectF();
         }
@@ -685,10 +688,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             if (!picksOn()) heroLayer.invalidate();
         }
 
-        // Busy: something is moving, or the sheet or the drawer is open.
+        // Visibility alone is not motion: a resting drawer/sheet uses the same 1 s clock tick as Home.
+        // Springs, scrolling, fades and pending toast work still run at vsync; wake() handles new input/data.
         boolean busy = tilesMoving || statusMoving || heroMoving || drawerItemsMoving || gridMoving || drawerMoving
-                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || sheetOpen || sheet.value > 0.001f
-                || drawerOpen || drawer.value > 0.001f || toast != null || !toasts.isEmpty();
+                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || toast != null || !toasts.isEmpty();
         idle = !busy;
         if (busy) Choreographer.getInstance().postFrameCallback(this);
         else Choreographer.getInstance().postFrameCallbackDelayed(this, 1000);
@@ -1304,6 +1307,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tmp.offset(0, (4 + 14 * f + 6 * l) * k);
         shadowDeep.setColor(Ui.alpha(0xFF000000, tone(0.14f, 0.3f) + tone(0.18f, 0.3f) * fc + 0.14f * Ui.clamp(l)));
         shadows.draw(c, tmp, r0, DEEP_BLUR * k, shadowDeep);
+        tmp.set(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        focusGlow.draw(c, tmp, r0, f, k, it);
         c.restore();
         int[] style = it.key != null && it.key.startsWith("custom:") ? CustomTiles.style(it.key.substring(7)) : TILE_STYLE.get(it.key);
         if (it.logo != null && style != null) {
@@ -1828,7 +1833,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float x = left + col * (GRID_W + GRID_GAP) * k;
             gridCell.set(x, y, x + GRID_W * k, y + GRID_H * k);
             float f = gridFocus[i].value;
-            drawCard(c, others.get(i).tile, gridCell, GRID_RADIUS * k, f, 0.08f);
+            drawCard(c, others.get(i), gridCell, GRID_RADIUS * k, f, 0.08f);
             if (sheetOpen && i == gridIndex) focusedCell.set(cell);
             gridLabel.setColor(blend(0x99FFFFFF, 0xFFFFFFFF, Ui.clamp(f)));
             c.drawText(gridLabels[i], gridCell.centerX(), gridCell.bottom + (40 + 6 * f) * k, gridLabel);
@@ -1836,7 +1841,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /** 16:9 sheet card. Focused (the shelf's subtle focus): it grows, with a shadow, a soft sheen and a thin border. */
-    private void drawCard(Canvas c, Bitmap image, RectF base, float radius, float f, float grow) {
+    private void drawCard(Canvas c, HomeApps.Item item, RectF base, float radius, float f, float grow) {
         float s = 1 + grow * f;
         float cx = base.centerX(), cy = base.centerY();
         cell.set(cx - base.width() * s / 2, cy - base.height() * s / 2, cx + base.width() * s / 2, cy + base.height() * s / 2);
@@ -1847,8 +1852,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tmp.offset(0, 16 * k * f);
             shadow.setColor(Ui.alpha(0xFF000000, 0.55f * fc));
             shadows.draw(c, tmp, r, SHADOW_BLUR * k, shadow);
+            focusGlow.draw(c, cell, r, fc, k, item);
         }
-        if (image != null) roundImage(c, image, cell, r);
+        if (item.tile != null) roundImage(c, item.tile, cell, r);
         if (f > 0.01f) {
             float bh = base.height();
             if (cardSheen == null || cardSheenH != bh) {
@@ -2175,6 +2181,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             it = drawerItems.get(drawerIndex);
             r = drawerRects[drawerIndex];
         } else if (zone == Z_TOP) {
+            if (topIndex == SPORTS) {
+                if (Prefs.showSports()) {
+                    click.open();
+                    getContext().startActivity(new android.content.Intent(getContext(), SportsActivity.class));
+                }
+                return;
+            }
             if (topIndex < 3) {
                 selectTab(topIndex);
                 return;
@@ -2457,7 +2470,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             for (int i = 0; i < others.size(); i++) out.add(a11yId(GRID, i));
             return;
         }
-        for (int i = picksOn() ? 0 : 3; i < 3 + lightButtons.size(); i++) out.add(a11yId(Z_TOP, i));
+        for (int i : topItems()) out.add(a11yId(Z_TOP, i));
         for (int i = 0; i < Math.min(3, cards.size()); i++) out.add(a11yId(Z_CARDS, i));
         for (int i = 0; i < shelf.size(); i++) out.add(a11yId(Z_SHELF, i));
         for (int i = 0; i < drawerItems.size(); i++) out.add(a11yId(Z_DRAWER, i));
@@ -2472,6 +2485,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 if (i >= others.size()) return "";
                 return label(others, i) + ", " + (i + 1) + Ui.tr(" de ", " of ") + others.size();
             case Z_TOP:
+                if (i == SPORTS) return Prefs.showSports() ? "Sports shortcuts" : "";
                 if (i >= 3) return label(lightButtons, i - 3);
                 return tabs()[i] + Ui.tr(", aba ", ", tab ") + (i + 1) + Ui.tr(" de 3", " of 3");
             case Z_CARDS: return i < cards.size() ? pickText(cards.get(i)) : "";
@@ -2505,9 +2519,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             }
             case Z_TOP:
-                if (i >= 3 + lightButtons.size()) return false;
+                if (!topItemVisible(i)) return false;
                 a11yRect.set(topRects[i]);
-                dy = (i < 3 ? heroLayer : status).getTranslationY();
+                dy = (i < 3 || i == SPORTS ? heroLayer : status).getTranslationY();
                 break;
             case Z_CARDS:
                 if (i >= Math.min(3, cards.size())) return false;
@@ -2592,7 +2606,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 widgetIndex = i;
                 break;
             case Z_TOP:
-                if (i >= 3 + lightButtons.size() || (i < 3 && !picksOn())) return;
+                if (!topItemVisible(i)) return;
                 if (drawerOpen) closeDrawer();
                 topIndex = i;
                 if (i < 3) selectTab(i);
@@ -2672,6 +2686,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             topRects[i].set(x, tabTop, x + tw + 2 * pad, tabBottom);
             x = topRects[i].right + 4 * k;
         }
+        if (Prefs.showSports()) {
+            float left = picksOn() ? x : MARGIN * k - pad;
+            topRects[SPORTS].set(left, tabTop, left + lTabOn.measureText("Sports") + 2 * pad, tabBottom);
+        }
         float b = L_BUTTON * k, right = CONTENT_R * k, cy = L_BUTTON_CY * k;
         for (int i = 2; i >= 0; i--) {
             topRects[3 + i].set(right - b, cy - b / 2, right, cy + b / 2);
@@ -2681,7 +2699,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // mirrored around the content's centre, so the tabs still come first and the buttons follow them, leftward.
         if (Ui.he) {
             float axis = (MARGIN + CONTENT_R) * k;
-            for (int i = 0; i < 6; i++) topRects[i].set(axis - topRects[i].right, topRects[i].top, axis - topRects[i].left, topRects[i].bottom);
+            for (RectF rect : topRects) rect.set(axis - rect.right, rect.top, axis - rect.left, rect.bottom);
         }
         float top = L_CARDS_TOP * k, ch = L_CARD_H * k, g = L_CARD_GAP * k, left = MARGIN * k, tall = L_TALL_W * k;
         float wide = (CONTENT_R - MARGIN) * k - 2 * tall - 2 * g;
@@ -2806,6 +2824,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void drawLightTop(Canvas c) {
         applyTone();
+        if (Prefs.showSports()) drawSports(c);
         if (!picksOn()) {
             drawClock(c);
             if (HomeData.coinCount() > 0) drawQuotes(c);
@@ -2883,6 +2902,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void drawLightCard(Canvas c, int i) {
         RectF base = cardRects[i];
         Recs.Pick p = i < cards.size() ? cards.get(i) : null;
+        Backdrop b = p == null ? null : recs.backdrop(p);
         float v = cardFocus[i].value, f = Ui.clamp(v), s = 1 + 0.05f * v;
         float bw = base.width(), bh = base.height(), r0 = 18 * k;
         float cx = base.centerX(), cy = base.centerY() - 6 * k * v;
@@ -2895,8 +2915,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tmp.offset(0, (10 + 14 * f) * k);
         shadowDeep.setColor(Ui.alpha(0xFF000000, tone(0.14f, 0.32f) + tone(0.2f, 0.28f) * f));
         shadows.draw(c, tmp, r0, DEEP_BLUR * k, shadowDeep);
+        tmp.set(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        focusGlow.draw(c, tmp, r0, f, k, b);
         c.restore();
-        Backdrop b = p == null ? null : recs.backdrop(p);
         Bitmap img = b == null ? null : (i == 0 ? b.wide : b.tall);
         if (img != null) {
             roundImage(c, img, cell, r);
@@ -2977,13 +2998,40 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
 
+    /** Visual, remote and accessibility order agree, including the no-TMDB-key layout. */
+    private int[] topItems() {
+        if (picksOn()) return Prefs.showSports() ? new int[] {0, 1, 2, SPORTS, 3, 4, 5} : new int[] {0, 1, 2, 3, 4, 5};
+        return Prefs.showSports() ? new int[] {SPORTS, 3, 4, 5} : new int[] {3, 4, 5};
+    }
+
+    private boolean topItemVisible(int index) {
+        for (int i : topItems()) if (i == index) return true;
+        return false;
+    }
+
+    private void drawSports(Canvas c) {
+        RectF r = topRects[SPORTS];
+        float f = Ui.clamp(topFocus[SPORTS].value);
+        float radius = r.height() / 2;
+        fill.setShader(null);
+        fill.setColor(Ui.alpha(tone(0xFF000000, 0xFFFFFFFF), 0.08f));
+        c.drawRoundRect(r, radius, radius, fill);
+        if (f > 0.01f) {
+            focusGlow.draw(c, r, radius, f, k);
+            fill.setColor(Ui.alpha(0xFFFFFFFF, f));
+            c.drawRoundRect(r, radius, radius, fill);
+        }
+        lTabOn.setColor(blend(tone(L_INK, WHITE), L_INK, f));
+        c.drawText("Sports", r.centerX() - lTabOn.measureText("Sports") / 2, r.centerY() + Ui.halfCap(lTabOn), lTabOn);
+    }
+
     private boolean moveLight(int dx, int dy) {
         switch (zone) {
             case Z_SHELF:
                 if (dy >= 0 || shelf.isEmpty()) return false;
                 if (cards.isEmpty()) {
                     zone = Z_TOP;
-                    topIndex = picksOn() ? tab : 3;
+                    topIndex = picksOn() ? tab : Prefs.showSports() ? SPORTS : 3;
                 } else {
                     zone = Z_CARDS;
                     cardIndex = nearest(cardRects, cards.size(), tileRects[shelfIndex].centerX());
@@ -3012,8 +3060,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case Z_TOP:
                 if (dx != 0) {
-                    // Mirrored for Hebrew (layoutLight): ← moves on to the next item, which sits further left.
-                    int next = Math.max(picksOn() ? 0 : 3, Math.min(5, topIndex + (Ui.he ? -dx : dx)));
+                    int[] order = topItems();
+                    int at = 0;
+                    while (at < order.length - 1 && order[at] != topIndex) at++;
+                    int next = order[Math.max(0, Math.min(order.length - 1, at + (Ui.he ? -dx : dx)))];
                     if (next == topIndex) return true;
                     topIndex = next;
                     if (topIndex < 3) selectTab(topIndex);   // like Apple TV tabs: focusing a tab selects it
@@ -3025,7 +3075,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                         cardIndex = nearest(cardRects, cards.size(), topRects[topIndex].centerX());
                         updateCards();      // ready the pages ← → turn to
                     }
-                } else if (topIndex < 3) {
+                } else if (topIndex < 3 || topIndex == SPORTS) {
                     topIndex = 3;   // up from the tabs: the Explore button, the first of the round ones
                 } else {
                     return true;

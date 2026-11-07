@@ -69,6 +69,18 @@ final class TvConfig {
         if (text == null) return false;
         try {
             JSONObject o = new JSONObject(text);
+            // Unlike getBoolean(), do not coerce strings such as "false" into this opt-in.
+            if (o.has("focus_glow") && !(o.get("focus_glow") instanceof Boolean)) {
+                throw new IllegalArgumentException("focus_glow must be a boolean");
+            }
+            if (o.has("show_sports") && !(o.get("show_sports") instanceof Boolean)) {
+                throw new IllegalArgumentException("show_sports must be a boolean");
+            }
+            // Validate the new optional list before changing these opt-ins. Existing config semantics stay intact.
+            if (o.has("sports_items")) SportsConfig.parse(o.get("sports_items"));
+            if (o.has("sports_items")) Prefs.setSportsItems(o.getJSONArray("sports_items").toString());
+            if (o.has("focus_glow")) Prefs.setFocusGlow(o.getBoolean("focus_glow"));
+            if (o.has("show_sports")) Prefs.setShowSports(o.getBoolean("show_sports"));
             // "dock_apps" is the CleanYourTV launcher's name for the shelf: a theme's config.json works as is.
             JSONArray shelf = o.has("shelf") ? o.optJSONArray("shelf") : o.optJSONArray("dock_apps");
             if (shelf != null) Prefs.setShelf(packages(shelf));

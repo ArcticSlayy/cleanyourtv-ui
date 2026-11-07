@@ -117,6 +117,7 @@ final class Recs {
     private volatile String error = "";
     private volatile boolean light;     // light design: builds only the cards (all three tabs' cards fit in memory)
     private volatile long failedAt, keyStamp;
+    private long retriedAt = -1; // elapsed realtime, not the TV's adjustable wall clock
     private volatile String listLanguage = "";   // language used for the saved titles, genres and texts
 
     private Recs(Context c) {
@@ -141,21 +142,69 @@ final class Recs {
         return Tmdb.hasKey();
     }
 
-    /** Last fetch, for the settings screen: {count, error, at}. Written by the home screen (another process). */
+    /** Live request/list state in :home (Settings shares that process). Never trusts old raw-error status files. */
     static JSONObject status(Context c) {
-        File f = new File(c.getFilesDir(), "recs-status.json");
-        if (!f.exists() || !hasKey(c)) return new JSONObject();
-        try (FileInputStream in = new FileInputStream(f)) {
-            return new JSONObject(read(in));
-        } catch (Exception e) {
-            return new JSONObject();
+        return get(c).snapshot();
+    }
+
+    private JSONObject snapshot() {
+        long now = System.currentTimeMillis();
+        boolean key = hasKey(context), busy = fetching;
+        long fetched = listAt, failed = failedAt;
+        int count = picks.size();
+        String failure = safeFailure(error);
+        boolean stale = count > 0 && (!failure.isEmpty() || fetched <= 0 || now < fetched || now - fetched > LIST_EVERY);
+        String state = !key ? "missing_key" : busy ? "loading" : stale ? "stale"
+                : !failure.isEmpty() ? "request_failed" : fetched > 0 ? "ready" : "not_requested";
+        JSONObject out = new JSONObject();
+        try {
+            out.put("state", state).put("fetching", key && busy).put("count", key ? count : 0)
+                    .put("listAt", fetched).put("failedAt", failed).put("error", failure);
+        } catch (org.json.JSONException ignored) {}
+        return out;
+    }
+
+    /** Allowlisted codes only: exception messages may contain a complete URL or bearer credential. */
+    private static String safeFailure(String code) {
+        if (code == null || code.isEmpty()) return "";
+        return "key_rejected".equals(code) || "rate_limited".equals(code) ? code : "request_failed";
+    }
+
+    private static final class RequestFailure extends IOException {
+        final String code;
+        RequestFailure(String code) { super(code); this.code = safeFailure(code); }
+    }
+
+    private static String requestFailure(Throwable error) {
+        return error instanceof RequestFailure ? ((RequestFailure) error).code : "request_failed";
+    }
+
+    /** Fixed local copy only. Never render raw exception text, server bodies, keys or request URLs. */
+    static String statusText(JSONObject status) {
+        String failure = safeFailure(status.optString("error"));
+        switch (status.optString("state")) {
+            case "missing_key": return Ui.tr("Sem chave do TMDB: configure em Conta TMDB.", "No TMDB key: set it under TMDB account.");
+            case "loading": return Ui.tr("Atualizando recomendações…", "Refreshing picks…");
+            case "stale": return failure.isEmpty()
+                    ? Ui.tr("Recomendações antigas em cache · atualize quando quiser.", "Stale cached picks · use Refresh picks.")
+                    : Ui.tr("Recomendações antigas em cache · ", "Stale cached picks · ") + failureText(failure);
+            case "request_failed": return failureText(failure);
+            case "ready": return Ui.tr("Em cache · ", "Cached picks · ") + Math.max(0, Math.min(24, status.optInt("count")))
+                    + Ui.tr(" títulos · última atualização concluída.", " titles · last refresh succeeded.");
+            case "not_requested": return Ui.tr("Nenhuma busca ainda · use Atualizar recomendações.", "No request yet · use Refresh picks.");
+            default: return Ui.tr("Status indisponível.", "Status unavailable.");
         }
+    }
+
+    private static String failureText(String code) {
+        if ("key_rejected".equals(code)) return Ui.tr("O TMDB rejeitou a chave.", "TMDB rejected the key.");
+        if ("rate_limited".equals(code)) return Ui.tr("Limite do TMDB · aguarde para tentar de novo.", "TMDB rate limit · wait before retrying.");
+        return Ui.tr("A busca falhou · tente novamente.", "Request failed · try Refresh picks.");
     }
 
     private void writeStatus() {
         try (FileOutputStream out = new FileOutputStream(new File(context.getFilesDir(), "recs-status.json"))) {
-            out.write(new JSONObject().put("count", picks.size()).put("error", error).put("at", System.currentTimeMillis())
-                    .toString().getBytes(StandardCharsets.UTF_8));
+            out.write(snapshot().toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
     }
@@ -250,19 +299,30 @@ final class Recs {
     }
 
     /** With a key: fetches the list if stale or the time of day (morning/afternoon/night) changed; then the details. */
-    void refreshIfStale() {
-        if (!hasKey(context) || fetching) return;
+    void refreshIfStale() { refresh(false); }
+
+    /** One user-triggered refresh, at most once a minute; never creates a timer or retries itself. */
+    synchronized boolean retry() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (retriedAt >= 0 && now - retriedAt < 60_000L) return false;
+        if (!refresh(true)) return false;
+        retriedAt = now;
+        return true;
+    }
+
+    private synchronized boolean refresh(boolean force) {
+        if (!hasKey(context) || fetching) return false;
         long now = System.currentTimeMillis();
         long stamp = sourceStamp();   // a new key, country or installed streaming-app set refetches
         boolean newKey = stamp != keyStamp;
         long sinceFail = now - failedAt;    // negative = the clock went back: don't wait
-        if (!newKey && failedAt != 0 && sinceFail >= 0 && sinceFail < 10 * 60_000L) return;
+        if (!force && !newKey && failedAt != 0 && sinceFail >= 0 && sinceFail < 10 * 60_000L) return false;
         int p = period(now);
-        boolean stale = newKey || p != period || now - listAt > LIST_EVERY || now < listAt || picks.isEmpty()
+        boolean stale = force || newKey || p != period || now - listAt > LIST_EVERY || now < listAt || picks.isEmpty()
                 || !listLanguage.equals(Ui.language);
         boolean missing = false;
         for (Pick pick : wanted()) missing |= !pick.detailed || !hasImage(pick);
-        if (!stale && !missing) return;
+        if (!stale && !missing) return false;
         keyStamp = stamp;
         fetching = true;
         io.execute(() -> {
@@ -278,7 +338,7 @@ final class Recs {
                         if (pick.pkg != null) download(pick);
                     } catch (Exception e) {
                         failures++;
-                        last = e.getMessage() == null ? e.toString() : e.getMessage();
+                        last = requestFailure(e);
                     }
                 }
                 save();
@@ -286,7 +346,7 @@ final class Recs {
                 error = "";
                 failedAt = 0;
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = requestFailure(e);
                 failedAt = System.currentTimeMillis();
                 AppLog.w("recommendations: " + error);
             } finally {
@@ -295,6 +355,7 @@ final class Recs {
                 notifyListeners();
             }
         });
+        return true;
     }
 
     /** Home screen design: the ready images are rebuilt for it (the light design uses cards, not the whole photo). */
@@ -351,7 +412,7 @@ final class Recs {
                         if (p.pkg != null) download(p);
                     } catch (Exception e) {
                         failures++;
-                        last = e.getMessage() == null ? e.toString() : e.getMessage();
+                        last = requestFailure(e);
                     }
                 }
                 save();
@@ -385,7 +446,7 @@ final class Recs {
                     fetchDetails(p);
                     changed = true;
                 } catch (Exception e) {
-                    AppLog.w("recommendation details: " + e.getMessage());
+                    AppLog.w("recommendation details: " + requestFailure(e));
                 }
             }
             if (!changed) return;
@@ -685,8 +746,9 @@ final class Recs {
         if (bearer) c.setRequestProperty("Authorization", "Bearer " + key);
         try {
             int code = c.getResponseCode();
-            if (code == 401) throw new IOException("TMDB rejected the key");
-            if (code != 200) throw new IOException("TMDB returned HTTP " + code);
+            if (code == 401) throw new RequestFailure("key_rejected");
+            if (code == 429) throw new RequestFailure("rate_limited");
+            if (code != 200) throw new RequestFailure("request_failed");
             return new JSONObject(read(c.getInputStream()));
         } finally {
             c.disconnect();
@@ -752,7 +814,7 @@ final class Recs {
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
             //noinspection ResultOfMethodCallIgnored
             f.delete();
-            AppLog.w("recommendation image: " + e.getMessage());
+            AppLog.w("recommendation image: " + requestFailure(e));
         }
     }
 

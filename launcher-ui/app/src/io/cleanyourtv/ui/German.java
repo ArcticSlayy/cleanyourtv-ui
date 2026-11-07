@@ -6,6 +6,8 @@ final class German {
 
     static String text(String english) {
         switch (english) {
+            case "Sports shortcut": return "Sport-Verknüpfung";
+            case "Focus glow": return "Fokusleuchten";
             case "Live TV": return "Live-TV";
             case "All Apps": return "Alle Apps";
             case "Settings": return "Einstellungen";
