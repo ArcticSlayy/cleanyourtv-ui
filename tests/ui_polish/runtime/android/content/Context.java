@@ -8,7 +8,9 @@ public abstract class Context {
  public android.content.pm.PackageManager getPackageManager(){return pm;}
  public Object getSystemService(String name){return tv;}
  public String getPackageName(){return "io.cleanyourtv.ui";}
- public void startActivity(Intent i){if(denyStart)throw new SecurityException("test denial");if(!pm.canResolve(i))throw new ActivityNotFoundException();started.add(i);}
+ public RuntimeException startFailure;
+ public void startActivity(Intent i){if(startFailure!=null)throw startFailure;if(denyStart)throw new SecurityException("test denial");if(!pm.canResolve(i))throw new ActivityNotFoundException();started.add(i);}
+ public ContentResolver getContentResolver(){return null;}
  public Context getApplicationContext() { return this; }
  public abstract SharedPreferences getSharedPreferences(String name, int mode);
  public File getCacheDir(){File cache=new File(getFilesDir(),"cache");cache.mkdirs();return cache;}

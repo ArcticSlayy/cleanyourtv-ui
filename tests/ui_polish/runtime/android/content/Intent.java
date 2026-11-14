@@ -6,6 +6,7 @@ public class Intent {
  public Intent addCategory(String c){return this;} public Intent setPackage(String p){pkg=p;return this;}
  public Intent setClassName(Context c,String n){className=n;return this;}
  public Intent putExtra(String k,String v){return this;}
+ public boolean getBooleanExtra(String k,boolean fallback){return fallback;}public void removeExtra(String k){}
  public Intent addFlags(int f){flags|=f;return this;}
  public Intent setDataAndType(Uri d,String t){data=d;type=t;return this;}
  public ComponentName resolveActivity(PackageManager pm){return pm.canResolve(this)?new ComponentName():null;}

@@ -79,6 +79,16 @@ TV_HOST=192.168.1.50 launcher-ui/config.sh --file tomato.png      # a logo for a
 TV_HOST=192.168.1.50 launcher-ui/config.sh --reset
 ```
 
+## Remote help (read-only)
+
+Settings → **Remote help** observes this app's accessibility enrollment once per opening. It distinguishes
+Accessibility off, helper enrolled, helper not enrolled, and unavailable observations. Enrollment does **not** prove
+the separate remote helper is running, bound, or handling buttons. Only pressing **Accessibility settings** opens
+Android's accessibility page; the dialog never enrolls a service or toggles settings. If that page is unavailable,
+it offers manual-navigation guidance. Leaving Settings closes the snapshot; reopen for a fresh observation.
+Check the helper there if you want remapping, then test a physical app button. Host tests do not establish actual
+TV button behavior, lifecycle, TalkBack, pixels or performance acceptance.
+
 ## config.json
 
 Each new file is applied once, the next time Home opens, as if those choices were made on the TV; what is changed on
