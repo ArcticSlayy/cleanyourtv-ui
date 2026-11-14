@@ -40,7 +40,7 @@ public final class RemoteHealthTest {
   check(Settings.Secure.writes==0,"failed reads never repair settings");
  }
  static void route(File dir) throws Exception {
-  SettingsActivity.SettingsView v=view(dir);check((Integer)invoke(v,"rowCount")==10,"existing nine rows plus visual presets");
+  SettingsActivity.SettingsView v=view(dir);check((Integer)invoke(v,"rowCount")==11,"existing nine rows plus visual presets");
   String[] old={"Screensaver, preview","Home Settings","Shelf","Remote Buttons","Services","TMDB account","TV Settings","Refresh picks"};
   for(int i=0;i<8;i++)check(((String)call(v.getClass(),v,"rowText",new Class<?>[]{int.class},i)).startsWith(old[i]),"existing main index "+i+" unchanged");
   remoteRow(v);check((Integer)get(v,"focus")==8,"D-pad reaches row 8");key(v,20);check((Integer)get(v,"focus")==9,"presets appended after Remote help");key(v,19);

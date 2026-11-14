@@ -179,7 +179,7 @@ public class SettingsActivity extends Activity {
             setContentDescription("CleanYourTV UI");
             // TalkBack: one item per row, id = row + 1.
             spoken = new Spoken(this, new Spoken.Source() {
-                @Override public void items(List<Integer> out) { for (int i = 1; i <= rowCount(); i++) out.add(i); }
+                @Override public void items(List<Integer> out) { for (int i = 1; i <= rowCount(); i++) if (screen != MAIN || (i - 1 >= mainStart() && i - 1 < mainStart() + 10)) out.add(i); }
                 @Override public String text(int id) { return id >= 1 && id <= rowCount() ? rowText(id - 1) : ""; }
                 @Override public boolean bounds(int id, Rect out) {
                     if (id < 1 || id > rowCount()) return false;
@@ -208,7 +208,7 @@ public class SettingsActivity extends Activity {
                             Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                             Ui.tr("Conta TMDB, ", "TMDB account, ") + account(), Ui.tr("Ajustes da TV", "TV Settings"),
                             Ui.tr("Atualizar recomendações", "Refresh picks") + ", " + Recs.statusText(recs),
-                            Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets")};
+                            Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion())};
                     return row < names.length ? names[row] : "";
                 }
                 case HOME_SETTINGS: {
@@ -239,10 +239,12 @@ public class SettingsActivity extends Activity {
             }
         }
 
+        private int mainStart() { return Math.max(0, focus - 9); }
+
         private RectF rowBox(int row) {
             float top, height;
             if (screen == MAIN) {
-                top = LIST_TOP + row * (ROW_H + ROW_GAP);
+                top = LIST_TOP + (row - mainStart()) * (ROW_H + ROW_GAP);
                 height = ROW_H;
             } else {
                 height = screen == HOME_SETTINGS ? HOME_ROW_H : LIST_ROW_H;
@@ -310,7 +312,7 @@ public class SettingsActivity extends Activity {
 
         private int rowCount() {
             switch (screen) {
-                case MAIN: return 10;
+                case MAIN: return 11;
                 case HOME_SETTINGS: return settingLabels().length;
                 case PICKER: return Math.min(PICK_VISIBLE, pickLabels.size());
                 case SHELF_EDIT: return Math.min(PICK_VISIBLE, shelfRows.size());
@@ -325,13 +327,13 @@ public class SettingsActivity extends Activity {
             lastNanos = now;
             for (int i = 0; i < pop.length; i++) {
                 pop[i].target = i == focus && i < rowCount() ? 1 : 0;
-                pop[i].step(dt);
+                pop[i].step(dt, Prefs.reduceMotion());
             }
             long up = SystemClock.uptimeMillis();
             float seconds = (up - startedAt) / 1000f;
             if (up - lastSky >= 100) {
                 lastSky = up;
-                scene.advance(seconds);
+                scene.advance(Prefs.reduceMotion() ? 0 : seconds);
             }
             scene.drawBackground(c);
 
@@ -350,9 +352,9 @@ public class SettingsActivity extends Activity {
             String[] labels = {Ui.tr("Tela de Descanso", "Screensaver"), Ui.tr("Ajustes do Início", "Home Settings"),
                     Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                     Ui.tr("Conta TMDB", "TMDB account"), Ui.tr("Ajustes da TV", "TV Settings"),
-                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets")};
-            for (int i = 0; i < labels.length; i++) {
-                float y = (LIST_TOP + i * (ROW_H + ROW_GAP)) * k;
+                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion())};
+            for (int i = mainStart(); i < Math.min(labels.length, mainStart() + 10); i++) {
+                float y = (LIST_TOP + (i - mainStart()) * (ROW_H + ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + ROW_H * k);
                 float f = drawRowBackground(c, i);
                 rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
@@ -370,7 +372,7 @@ public class SettingsActivity extends Activity {
                     Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k, blend(0x66FFFFFF, 0x991C1C1E, f));
                 }
             }
-            drawRecs(c, (LIST_TOP + labels.length * (ROW_H + ROW_GAP) + 46) * k);
+            drawRecs(c, (LIST_TOP + Math.min(10, labels.length) * (ROW_H + ROW_GAP) + 46) * k);
         }
 
         private String account() {
@@ -985,6 +987,10 @@ public class SettingsActivity extends Activity {
             } else if (focus == 8) {
                 if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
                 activity.remoteHelp = RemoteHelp.show(activity);
+            } else if (focus == 10) {
+                Prefs.setReduceMotion(!Prefs.reduceMotion());
+                invalidate();
+                return;
             } else if (focus == 9) {
                 if (activity.visualPresets != null) activity.visualPresets.close();
                 activity.visualPresets = new VisualPresets(activity);

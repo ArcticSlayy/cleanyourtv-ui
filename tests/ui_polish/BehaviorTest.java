@@ -329,7 +329,40 @@ public final class BehaviorTest {
   frame(view);check(sheet.invalidations==before+1,"dirty stationary sheet redraws once");
   invoke(view,"pause");frames.reset();view.doFrame(2000000000L);check(frames.immediate==0&&frames.delayed==0,"pause removes all scheduling");
  }
+ static final class CaptionRecording extends Recording {
+  int draws;float alpha,translation;
+  android.graphics.Canvas beginRecording(int w,int h){return new android.graphics.Canvas();}void endRecording(){}void setPosition(int l,int t,int r,int b){}void setUseCompositingLayer(boolean b,android.graphics.Paint p){}void setAlpha(float a){alpha=a;}void setTranslationX(float x){}void setTranslationY(float y){translation=y;}void draw(android.graphics.Canvas c){draws++;}
+ }
+ static void reduceMotion(File dir) throws Exception {
+  init(dir);
+  check(Boolean.FALSE.equals(pref("reduceMotion")),"motion defaults unchanged");
+  Spring a=new Spring(.3f,.85f,0), b=new Spring(.3f,.85f,0);a.target=b.target=1;
+  a.step(.016f);call(Spring.class,b,"step",new Class<?>[]{float.class,boolean.class},.016f,false);
+  check(Float.floatToIntBits(a.value)==Float.floatToIntBits(b.value),"OFF spring is byte-identical");
+  call(Prefs.class,null,"setReduceMotion",new Class<?>[]{boolean.class},true);
+  HomeView home=(HomeView)allocate(HomeView.class);
+  Spring focus=new Spring(.3f,.85f,0);focus.target=1;
+  call(HomeView.class,null,"step",new Class<?>[]{Spring[].class,float.class},new Spring[]{focus},.016f);
+  check(focus.value==1&&focus.settled(),"Home focus instantly visible, not erased");
+  check((Float)call(HomeView.class,null,"fadeEase",new Class<?>[]{long.class,long.class,float.class},100L,101L,500f)==1f,"Home fades skipped");
+  check((Float)call(DreamView.class,null,"fadeIn",new Class<?>[]{long.class,long.class},1L,500L)==1f,"screensaver entrance skipped");
+  Object dream=allocate(DreamView.class);Class<?> slide=Class.forName("io.cleanyourtv.ui.DreamView$Slide");Object oldSlide=allocate(slide),newSlide=allocate(slide);CaptionRecording oldCaption=new CaptionRecording(),newCaption=new CaptionRecording();set(oldSlide,"caption",oldCaption);set(newSlide,"caption",newCaption);set(newSlide,"startedAt",100L);set(dream,"current",oldSlide);set(dream,"incoming",newSlide);set(dream,"k",1f);
+  call(DreamView.class,dream,"drawCaptions",new Class<?>[]{android.graphics.Canvas.class,long.class},new android.graphics.Canvas(),101L);
+  check(oldCaption.draws==0&&newCaption.draws==1&&newCaption.alpha==1&&newCaption.translation==0,"reduced screensaver swaps captions without overlapping outgoing fade");
+  String theme=Prefs.theme();boolean glow=Prefs.focusGlow();
+  Object view=allocate(SettingsActivity.SettingsView.class);set(view,"screen",0);set(view,"focus",10);
+  Spring[] rows=new Spring[16];for(int i=0;i<rows.length;i++)rows[i]=new Spring(.3f,.85f,i==10?1:0);
+  set(view,"pop",rows);set(view,"rowRect",new android.graphics.RectF(1000,798,1824,864));set(view,"tmp",new android.graphics.RectF());set(view,"white",new android.graphics.Paint());set(view,"shadow",new android.graphics.Paint());set(view,"k",1f);
+  android.graphics.Canvas canvas=new android.graphics.Canvas();call(view.getClass(),view,"drawRowBackground",new Class<?>[]{android.graphics.Canvas.class,int.class},canvas,10);
+  check(canvas.draws>0,"Settings selected highlight remains drawn without animation");
+  check(Prefs.theme().equals(theme)&&Prefs.focusGlow()==glow,"motion does not alter preset identity");
+  check(((String)call(view.getClass(),view,"rowText",new Class<?>[]{int.class},10)).contains("Reduce motion"),"appended Settings row");
+  invoke(view,"activate");check(!(Boolean)pref("reduceMotion"),"real Settings activation reverses without restart");
+  check((Float)call(DreamView.class,null,"fadeIn",new Class<?>[]{long.class,long.class},1L,500L)<1f,"motion restored live");
+  Prefs.init(new TestContext(dir));check(!(Boolean)pref("reduceMotion"),"Off persists");
+ }
  public static void main(String[] args) throws Exception {
+  if(args[0].equals("reduce_motion")){reduceMotion(new File(args[1]));System.out.println("PASS "+args[0]);return;}
   if(args[0].equals("glow_persistence"))glowPersistence(new File(args[1]));
   else if(args[0].equals("config_glow"))configGlow(new File(args[1]));
   else if(args[0].equals("glow_draw"))glowDraw(new File(args[1]));

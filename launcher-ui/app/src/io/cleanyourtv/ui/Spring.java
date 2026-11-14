@@ -35,6 +35,14 @@ final class Spring {
         return true;
     }
 
+    /** Snap to the same selected state, keeping focus visible without intermediate motion. */
+    boolean step(float dt, boolean reduceMotion) {
+        if (!reduceMotion) return step(dt);
+        boolean changed = !settled();
+        snap(target);
+        return changed;
+    }
+
     boolean settled() {
         return Math.abs(value - target) < 0.0008f && Math.abs(velocity) < 0.004f;
     }

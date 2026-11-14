@@ -65,6 +65,9 @@ class UiPolishBehavior(unittest.TestCase):
                                str(WORK / name)])
         self.assertIn("PASS " + name, output)
 
+    def test_reduce_motion(self):
+        self.behavior("reduce_motion")
+
     def test_glow_persistence(self):
         self.behavior("glow_persistence")
 

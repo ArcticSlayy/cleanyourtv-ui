@@ -377,7 +377,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** Photo position and scale now: zoom from 1 to 1.1 (or back) and a pan toward a corner, never showing an edge. */
     private void place(Slide s, long up, float[] out) {
-        float u = Ui.clamp((up - s.startedAt) / (float) (SHOW_MS + FADE_MS));
+        float u = Prefs.reduceMotion() ? 0 : Ui.clamp((up - s.startedAt) / (float) (SHOW_MS + FADE_MS));
         float f = s.zoomIn ? u : 1 - u;
         float z = 1 + ZOOM * f;
         float rx = w * (z - 1) / 2, ry = h * (z - 1) / 2;
@@ -451,7 +451,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     }
 
     private static float fadeIn(long elapsed, long duration) {
-        float t = Ui.clamp(elapsed / (float) duration);
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp(elapsed / (float) duration);
         return t * t * (3 - 2 * t);
     }
 
@@ -708,7 +708,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return;
         }
         long t = up - incoming.startedAt;
-        float out = 1 - Ui.clamp(t / 500f);
+        float out = Prefs.reduceMotion() ? 0 : 1 - Ui.clamp(t / 500f);
         if (out > 0.004f) {
             current.caption.setAlpha(out);
             current.caption.setTranslationY(0);
@@ -728,7 +728,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         float t = (up - startedAt) / 1000f;
         if (up - lastSky >= 100) {
             lastSky = up;
-            scene.advance(timeOffset + t);
+            scene.advance(Prefs.reduceMotion() ? timeOffset : timeOffset + t);
         }
         scene.drawBackground(canvas);
         if (dirty) {

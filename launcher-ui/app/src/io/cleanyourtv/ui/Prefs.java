@@ -183,6 +183,10 @@ final class Prefs {
         Ui.applyLanguage();
     }
 
+    /** Independent of visual presets; read live by animation entry points. */
+    static boolean reduceMotion() { return app != null && sp().getBoolean("reduceMotion", false); }
+    static void setReduceMotion(boolean on) { put("reduceMotion", on); }
+
     /** Optional focus halo; off by default so existing TVs keep the same rendering. */
     static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
     static void setFocusGlow(boolean on) { put("focusGlow", on); }
