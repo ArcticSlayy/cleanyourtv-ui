@@ -14,6 +14,14 @@ Settings → Reduce motion is Off by default and independent of Visual presets. 
 
 No open-on-start, network-wait, wake launch or boot-to-Live-TV precedence is implemented in this batch. Optional startup destinations (including HDMI/Dish) are deferred to separate research; this batch never changes the person's selected input.
 
+## Home wallpaper
+
+Push PNG pictures using the existing `launcher-ui/config.sh --file picture.png` route, then Settings → Home wallpaper → Picture. No photo-library/storage permission is used. The picker lists up to five pushed PNGs in name order; `wallpaper_pictures` can instead specify an ordered selection. The short submenu provides On/Off, Picture, Dim (40/60/80%), Scaling (Fill crops centrally; Fit letterboxes without stretching), Next picture and optional Rotate on Home open. Rotation advances only between actual visible Home visits; no timer, wake work, service or network. Main Settings indexes 0–9 are unchanged; the list scrolls rather than shrinking rows.
+
+The default is Off: the inherited Home background (its existing day/night gradient and recommendation-art path) is unchanged. Although the brief calls this aurora, this revision's Home uses that gradient/art route; the screensaver still has aurora. A loaded personal picture uses the existing white night typography over a dim scrim for legibility without rewriting the saved theme or glow. Missing, corrupt, unreadable or oversized pictures fall back to the inherited background with value-free diagnostics; a failed file is not retried until its name/size/mtime or display dimensions change. Empty/invalid picture lists render the inherited background.
+
+Only one sampled bitmap is owned by Home. PNG signature/IHDR, file size (16 MiB), source dimensions (8192 each / 32 megapixels), and sampled allocation (at most 1920×1080×4 bytes) are bounded before decode. Decode occurs on explicit Home open or display size change, never drawing/frame callbacks. On change, Off or pause the owner drops its bitmap reference; it does not eagerly recycle a bitmap potentially referenced by a queued RenderThread frame. Android frees that storage when outstanding rendering references are released. No full-resolution original, blur, secondary bitmap or background worker is retained. Host tests do not establish TV appearance, codec behavior or performance.
+
 ## From the release APK
 
 You need ADB (Android's platform-tools) on a computer on the same Wi-Fi as the TV, and the TV with **Network debugging**
@@ -133,6 +141,11 @@ See the [integration contract](../docs/ui/INTEGRATION-CONTRACT.md) and
 | `dock_apps` | list of packages | CleanYourTV's name for `shelf`, read when `shelf` is absent, so a theme's `config.json` works. |
 | `hidden_apps` | list of packages | Apps never shown. |
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
+| `wallpaper` | JSON boolean | Personal Home PNG background; absent initially Off, unknown mode Off. |
+| `wallpaper_pictures` | array of up to five PNG leaf names | Delivered through existing `config.sh --file`; invalid/empty list falls back. |
+| `wallpaper_dim` | 40, 60 or 80 | Black dim percentage, default 60; unknown values use 60. |
+| `wallpaper_fit` | `fill` or `fit` | Center crop or letterbox; unknown values use fill. |
+| `wallpaper_rotate` | JSON boolean | Rotate only on next Home open; default Off. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
 | `focus_glow` | JSON boolean | Optional adaptive focus halo, initially off. See [Optional polish](UI-POLISH.md). |
 | `show_sports` | JSON boolean | Optional offline Sports shortcut hub, initially off. |

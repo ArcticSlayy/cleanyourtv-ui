@@ -64,7 +64,7 @@ public final class VisualPresetsTest {
   Prefs.setLanguage("en");activity=new SettingsActivity();activity.base=context;SettingsActivity.SettingsView v=new SettingsActivity.SettingsView(activity);set(activity,"view",v);set(v,"recs",new org.json.JSONObject());return v;
  }
  static void routeTest()throws Exception{
-  SettingsActivity.SettingsView v=view();check((Integer)invoke(v,"rowCount")==11,"append motion entry without replacing existing rows");
+  SettingsActivity.SettingsView v=view();check((Integer)invoke(v,"rowCount")==12,"append motion entry without replacing existing rows");
   String[] old={"Screensaver, preview","Home Settings","Shelf","Remote Buttons","Services","TMDB account","TV Settings","Refresh picks","Remote help"};for(int i=0;i<old.length;i++)check(((String)call(v.getClass(),v,"rowText",new Class<?>[]{int.class},i)).startsWith(old[i]),"existing index "+i);
   for(int i=0;i<9;i++)key(v,20);check((Integer)get(v,"focus")==9,"D-pad still reaches preset row");Spoken spoken=(Spoken)get(v,"spoken");List<Integer> ids=new ArrayList<>();spoken.source.items(ids);check(ids.size()==10&&spoken.source.text(10).equals("Visual presets"),"spoken preset row");
   set(v,"k",1f);for(String n:new String[]{"rowLabel","rowValue","header","version","white","shadow"})set(v,n,new Paint());set(v,"notice",new android.text.TextPaint());Canvas c=new Canvas();call(v.getClass(),v,"drawMain",new Class<?>[]{Canvas.class},c);for(float y:c.textY)check(y<=1000,"ten rows/footer fit safe area");

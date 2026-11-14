@@ -156,6 +156,29 @@ final class TvConfig {
         Candidate p = new Candidate();
         bool(p, "focusGlow", bool(o, "focus_glow"));
         bool(p, "showSports", bool(o, "show_sports"));
+        // Wallpaper extensions are tolerant; malformed/unknown mode is safely Off, absent leaves TV edits alone.
+        if (o.has("wallpaper")) p.settings.put("wallpaper", Boolean.TRUE.equals(o.get("wallpaper")));
+        if (o.has("wallpaper_rotate")) p.settings.put("wallpaperRotate", Boolean.TRUE.equals(o.get("wallpaper_rotate")));
+        if (o.has("wallpaper_pictures")) {
+            Object raw = o.get("wallpaper_pictures");
+            List<String> names = new ArrayList<>();
+            if (raw instanceof JSONArray && ((JSONArray) raw).length() <= 5) {
+                JSONArray a = (JSONArray) raw;
+                for (int i = 0; i < a.length(); i++) {
+                    Object name = a.get(i);
+                    if (!(name instanceof String) || !Prefs.wallpaperName((String) name)) { names.clear(); break; }
+                    if (!names.contains((String) name)) names.add((String) name);
+                }
+            }
+            p.settings.put("wallpaperPictures", String.join(",", names));
+            p.settings.put("wallpaperIndex", 0);
+        }
+        if (o.has("wallpaper_dim")) {
+            Object raw = o.get("wallpaper_dim");
+            int dim = raw instanceof Number && (((Number) raw).doubleValue() == 40 || ((Number) raw).doubleValue() == 80) ? ((Number) raw).intValue() : 60;
+            p.settings.put("wallpaperDim", dim);
+        }
+        if (o.has("wallpaper_fit")) p.settings.put("wallpaperFit", "fit".equals(o.get("wallpaper_fit")) ? "fit" : "fill");
         if (o.has("sports_items")) {
             Object raw = o.get("sports_items");
             SportsConfig.parse(raw);

@@ -51,7 +51,7 @@ class UiPolishBehavior(unittest.TestCase):
         cls.cp = os.pathsep.join(map(str, (runtime, prod, jar, android)))
         cls.command([javac, "-nowarn", "-encoding", "UTF-8", "-cp", cls.cp,
                      "-d", str(runtime), *map(str, (FIXTURES / "runtime").rglob("*.java")),
-                     str(FIXTURES / "BehaviorTest.java"), str(FIXTURES / "AdaptiveGlowTest.java")])
+                     str(FIXTURES / "BehaviorTest.java"), str(FIXTURES / "AdaptiveGlowTest.java"), str(FIXTURES / "WallpaperTest.java")])
 
     @staticmethod
     def command(args):
@@ -64,6 +64,17 @@ class UiPolishBehavior(unittest.TestCase):
         output = self.command([self.java, "-ea", "-cp", self.cp, "io.cleanyourtv.ui.BehaviorTest", name,
                                str(WORK / name)])
         self.assertIn("PASS " + name, output)
+
+    def wallpaper(self, name):
+        output = self.command([self.java, '-ea', '-cp', self.cp, 'io.cleanyourtv.ui.WallpaperTest', name, str(WORK / ('wallpaper-' + name))])
+        self.assertIn('PASS ' + name, output)
+
+    def test_wallpaper_defaults(self): self.wallpaper('defaults')
+    def test_wallpaper_valid(self): self.wallpaper('valid')
+    def test_wallpaper_invalid(self): self.wallpaper('invalid')
+    def test_wallpaper_release(self): self.wallpaper('release')
+    def test_wallpaper_settings(self): self.wallpaper('settings')
+    def test_wallpaper_rotation(self): self.wallpaper('rotation')
 
     def test_reduce_motion(self):
         self.behavior("reduce_motion")

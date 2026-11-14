@@ -47,6 +47,46 @@ import java.util.Set;
 public class SettingsActivity extends Activity {
     private SettingsView view;
     private AlertDialog remoteHelp;
+    private AlertDialog wallpaperDialog;
+
+    private List<String> pushedPictures() {
+        List<String> names = new ArrayList<>();
+        java.io.File[] files = TvConfig.dir(this).listFiles();
+        if (files != null) for (java.io.File file : files) if (file.isFile() && Prefs.wallpaperName(file.getName())) names.add(file.getName());
+        Collections.sort(names);
+        return names.subList(0, Math.min(5, names.size()));
+    }
+
+    private void showWallpaper() {
+        String[] pictures = Prefs.wallpaperPictures().isEmpty() ? new String[0] : Prefs.wallpaperPictures().split(",");
+        String picture = pictures.length == 0 ? "None selected" : pictures[Prefs.wallpaperIndex() % pictures.length];
+        String[] rows = {"Wallpaper: " + (Prefs.wallpaper() ? "On" : "Off"), "Picture: " + picture,
+                "Dim: " + Prefs.wallpaperDim() + "%", "Scaling: " + Prefs.wallpaperFit(), "Next picture", "Rotate on Home open: " + (Prefs.wallpaperRotate() ? "On" : "Off")};
+        wallpaperDialog = new AlertDialog.Builder(this).setTitle("Home wallpaper")
+                .setSingleChoiceItems(rows, -1, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which == 1) {
+                        List<String> available = pushedPictures();
+                        if (available.isEmpty()) {
+                            Toast.makeText(this, "No pushed pictures available", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        wallpaperDialog = new AlertDialog.Builder(this).setTitle("Pushed picture")
+                                .setSingleChoiceItems(available.toArray(new String[0]), -1, (picker, at) -> {
+                                    Prefs.setWallpaperPictures(String.join(",", available));
+                                    Prefs.setWallpaperIndex(at);
+                                    picker.dismiss(); showWallpaper();
+                                }).setNegativeButton("Back", null).show();
+                        return;
+                    }
+                    if (which == 0) Prefs.setWallpaper(!Prefs.wallpaper());
+                    else if (which == 2) Prefs.setWallpaperDim(Prefs.wallpaperDim() == 80 ? 40 : Prefs.wallpaperDim() + 20);
+                    else if (which == 3) Prefs.setWallpaperFit(Prefs.wallpaperFit().equals("fill") ? "fit" : "fill");
+                    else if (which == 4 && pictures.length > 0) Prefs.setWallpaperIndex((Prefs.wallpaperIndex() + 1) % pictures.length);
+                    else if (which == 5) Prefs.setWallpaperRotate(!Prefs.wallpaperRotate());
+                    showWallpaper();
+                }).setNegativeButton("Back", null).show();
+    }
     private VisualPresets visualPresets;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
 
@@ -80,6 +120,7 @@ public class SettingsActivity extends Activity {
             remoteHelp.dismiss();
             remoteHelp = null;
         }
+        if (wallpaperDialog != null) { wallpaperDialog.dismiss(); wallpaperDialog = null; }
         if (visualPresets != null) {
             visualPresets.close();
             visualPresets = null;
@@ -182,7 +223,7 @@ public class SettingsActivity extends Activity {
                 @Override public void items(List<Integer> out) { for (int i = 1; i <= rowCount(); i++) if (screen != MAIN || (i - 1 >= mainStart() && i - 1 < mainStart() + 10)) out.add(i); }
                 @Override public String text(int id) { return id >= 1 && id <= rowCount() ? rowText(id - 1) : ""; }
                 @Override public boolean bounds(int id, Rect out) {
-                    if (id < 1 || id > rowCount()) return false;
+                    if (id < 1 || id > rowCount() || (screen == MAIN && (id - 1 < mainStart() || id - 1 >= mainStart() + 10))) return false;
                     rowBox(id - 1).round(out);
                     return true;
                 }
@@ -208,7 +249,7 @@ public class SettingsActivity extends Activity {
                             Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                             Ui.tr("Conta TMDB, ", "TMDB account, ") + account(), Ui.tr("Ajustes da TV", "TV Settings"),
                             Ui.tr("Atualizar recomendações", "Refresh picks") + ", " + Recs.statusText(recs),
-                            Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion())};
+                            Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion()), "Home wallpaper"};
                     return row < names.length ? names[row] : "";
                 }
                 case HOME_SETTINGS: {
@@ -312,7 +353,7 @@ public class SettingsActivity extends Activity {
 
         private int rowCount() {
             switch (screen) {
-                case MAIN: return 11;
+                case MAIN: return 12;
                 case HOME_SETTINGS: return settingLabels().length;
                 case PICKER: return Math.min(PICK_VISIBLE, pickLabels.size());
                 case SHELF_EDIT: return Math.min(PICK_VISIBLE, shelfRows.size());
@@ -352,7 +393,7 @@ public class SettingsActivity extends Activity {
             String[] labels = {Ui.tr("Tela de Descanso", "Screensaver"), Ui.tr("Ajustes do Início", "Home Settings"),
                     Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                     Ui.tr("Conta TMDB", "TMDB account"), Ui.tr("Ajustes da TV", "TV Settings"),
-                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion())};
+                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets"), "Reduce motion, " + onOff(Prefs.reduceMotion()), "Home wallpaper"};
             for (int i = mainStart(); i < Math.min(labels.length, mainStart() + 10); i++) {
                 float y = (LIST_TOP + (i - mainStart()) * (ROW_H + ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + ROW_H * k);
@@ -987,6 +1028,9 @@ public class SettingsActivity extends Activity {
             } else if (focus == 8) {
                 if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
                 activity.remoteHelp = RemoteHelp.show(activity);
+            } else if (focus == 11) {
+                activity.showWallpaper();
+                return;
             } else if (focus == 10) {
                 Prefs.setReduceMotion(!Prefs.reduceMotion());
                 invalidate();

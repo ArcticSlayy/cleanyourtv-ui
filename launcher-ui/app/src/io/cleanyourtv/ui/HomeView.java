@@ -108,6 +108,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private final Activity activity;
     private final Scene scene = new Scene();
+    private final HomeWallpaper wallpaper = new HomeWallpaper();
     private final HomeData data;
     private final Recs recs;
     private final Click click;
@@ -411,6 +412,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     void resume() {
         if (running) return;
         running = true;
+        if (wallpaper != null) wallpaper.open(getContext(), w, h);
         checkNight(false);
         resumedAt = SystemClock.uptimeMillis();
         lastNanos = 0;
@@ -436,6 +438,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     void pause() {
         if (!running) return;
         running = false;
+        if (wallpaper != null) wallpaper.close();
         cancelReorder(true);
         handler.removeCallbacks(holdStart);
         okHeld = holdArmed = false;
@@ -556,6 +559,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         h = height;
         k = w / 1920f;
         screen.set(0, 0, w, h);
+        if (running && wallpaper != null) wallpaper.open(getContext(), w, h);
         scene.setSize(w, h);
         makePaints();
         gridLabels = null;
@@ -943,7 +947,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** How dark it is: 0 = day, 1 = night (in between during the transition). */
     private float dark() {
-        return night;
+        // Personal pictures use the existing white night typography over their dim, without changing the saved theme.
+        return wallpaper != null && wallpaper.active() ? 1 : night;
     }
 
     /** The day color or the night color, depending on the night value (blended during the transition). */
@@ -1023,6 +1028,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // MARK: - Background
 
     private void drawSky(Canvas c) {
+        if (wallpaper != null && wallpaper.draw(c)) return;
         drawLightSky(c);
     }
 
