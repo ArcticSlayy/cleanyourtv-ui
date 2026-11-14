@@ -90,7 +90,7 @@ final class CustomTiles {
             }
             return b;
         } catch (Exception e) {
-            AppLog.w("tile logo for " + pkg + ": " + e.getMessage());
+            AppLog.w("Custom tile logo failed");
             return null;
         }
     }

@@ -113,6 +113,20 @@ public final class CustomTilesTest {
         Prefs.setTile(PKG, null, null);
         check(CustomTiles.logo(c, PKG, true) == null, "cleared tile stays null");
     }
+    static void privacy(TestContext c) {
+        String source = "https://tiles.example/private.png?token=SYNTHETIC_ONLY";
+        failure = "synthetic transport failure: " + source;
+        android.util.Log.messages.clear();
+        check(load(c, PKG, source, true) == null, "failed logo still returns null");
+        check(requests == 1 && android.util.Log.messages.size() == 1, "one actual download failure emits one category");
+        String message = android.util.Log.messages.get(0);
+        check(!message.contains(PKG) && !message.contains(source) && !message.contains(failure)
+                && !message.contains("SYNTHETIC_ONLY") && !message.contains("synthetic transport"),
+                "tile failure log must not expose package, URL or exception text");
+        check(message.equals("Custom tile logo failed"), "fixed value-free category required");
+        check(files(c).length == 0, "failure must not create an image cache entry");
+    }
+
     public static void main(String[] args) throws Exception {
         URL.setURLStreamHandlerFactory(protocol -> protocol.equals("https") ? new URLStreamHandler() {
             protected URLConnection openConnection(URL url) {
@@ -138,6 +152,7 @@ public final class CustomTilesTest {
             case "basename": basename(c); break;
             case "legacy": legacy(c); break;
             case "semantics": semantics(c); break;
+            case "privacy": privacy(c); break;
             default: throw new AssertionError("unknown case");
         }
         System.out.println("PASS " + args[0]);
