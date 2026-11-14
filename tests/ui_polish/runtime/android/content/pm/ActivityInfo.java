@@ -1,2 +1,2 @@
 package android.content.pm;
-public class ActivityInfo { public String packageName; public boolean enabled,exported; public ActivityInfo(){} }
+public class ActivityInfo { public String packageName; public ApplicationInfo applicationInfo; public boolean enabled,exported; public ActivityInfo(){} }

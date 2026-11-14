@@ -1,2 +1,2 @@
 package android.content.pm;
-public class ApplicationInfo { public String packageName; public ApplicationInfo(){} }
+public class ApplicationInfo { public String packageName; public int flags,banner; public ApplicationInfo(){} }

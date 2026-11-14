@@ -51,7 +51,7 @@ class UiPolishBehavior(unittest.TestCase):
         cls.cp = os.pathsep.join(map(str, (runtime, prod, jar, android)))
         cls.command([javac, "-nowarn", "-encoding", "UTF-8", "-cp", cls.cp,
                      "-d", str(runtime), *map(str, (FIXTURES / "runtime").rglob("*.java")),
-                     str(FIXTURES / "BehaviorTest.java"), str(FIXTURES / "AdaptiveGlowTest.java"), str(FIXTURES / "WallpaperTest.java")])
+                     str(FIXTURES / "BehaviorTest.java"), str(FIXTURES / "AdaptiveGlowTest.java"), str(FIXTURES / "WallpaperTest.java"), str(FIXTURES / "DiscoveryTest.java")])
 
     @staticmethod
     def command(args):
@@ -64,6 +64,26 @@ class UiPolishBehavior(unittest.TestCase):
         output = self.command([self.java, "-ea", "-cp", self.cp, "io.cleanyourtv.ui.BehaviorTest", name,
                                str(WORK / name)])
         self.assertIn("PASS " + name, output)
+
+    def discovery(self, name):
+        output = self.command([self.java, '-ea', '-cp', self.cp, 'io.cleanyourtv.ui.DiscoveryTest', name, str(WORK / ('discovery-' + name))])
+        self.assertIn('PASS ' + name, output)
+
+    def test_discovery_dual_category(self): self.discovery('dual')
+    def test_discovery_standard_system_intent(self): self.discovery('standard')
+    def test_discovery_without_banner(self): self.discovery('noart')
+    def test_discovery_manifest_visibility(self):
+        import xml.etree.ElementTree as ET
+        # Repository-owned local XML only; no DTD or external/untrusted document input.
+        tree = ET.parse(ROOT / 'launcher-ui/app/AndroidManifest.xml')
+        name = '{http://schemas.android.com/apk/res/android}name'
+        categories = set()
+        for intent in tree.findall('./queries/intent'):
+            action, category = intent.find('action'), intent.find('category')
+            if action is not None and category is not None and action.get(name) == 'android.intent.action.MAIN':
+                categories.add(category.get(name))
+        self.assertEqual(categories, {'android.intent.category.LEANBACK_LAUNCHER', 'android.intent.category.LAUNCHER'})
+        self.assertNotIn('android.permission.QUERY_ALL_PACKAGES', {p.get(name) for p in tree.findall('./uses-permission')})
 
     def wallpaper(self, name):
         output = self.command([self.java, '-ea', '-cp', self.cp, 'io.cleanyourtv.ui.WallpaperTest', name, str(WORK / ('wallpaper-' + name))])
