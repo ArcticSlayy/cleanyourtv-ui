@@ -106,7 +106,15 @@ public final class RemoteHealthTest {
   java.nio.file.Files.write(new File(configDir,"remote.json").toPath(),new org.json.JSONObject().put("buttons",buttons).toString().getBytes("UTF-8"));
   for(int i=0;i<3;i++)key(v,20);key(v,23);check((Integer)get(v,"screen")==3,"existing index3 still opens remote mapping");
   check((Integer)invoke(v,"rowCount")==Math.min(count,9),"remote visible count unchanged");
-  if(count>0){for(int i=1;i<count;i++)key(v,20);key(v,23);check((Integer)get(v,"screen")==4,"last scrolling key still opens picker");key(v,4);check((Integer)get(v,"screen")==3,"picker Back returns to remote list");}
+  if(count==0){
+   Map<String,?> before=new HashMap<>(activity.getSharedPreferences("settings",0).getAll());
+   int version=Prefs.version;Map<String,String> buttonsBefore=Prefs.buttons();
+   byte[] remoteBefore=java.nio.file.Files.readAllBytes(new File(configDir,"remote.json").toPath());
+   for(int code:new int[]{23,66})key(v,code);
+   check((Integer)get(v,"screen")==3&&(Integer)get(v,"focus")==0&&(Integer)get(v,"keysScroll")==0,"empty OK/Enter stays on empty list without focus corruption or picker");
+   check(before.equals(activity.getSharedPreferences("settings",0).getAll())&&version==Prefs.version&&buttonsBefore.equals(Prefs.buttons()),"empty activation writes no preferences or remote bindings");
+   check(Arrays.equals(remoteBefore,java.nio.file.Files.readAllBytes(new File(configDir,"remote.json").toPath())),"empty activation leaves remote config byte-identical");
+  } else {for(int i=1;i<count;i++)key(v,20);key(v,23);check((Integer)get(v,"screen")==4,"last scrolling key still opens picker");key(v,4);check((Integer)get(v,"screen")==3,"picker Back returns to remote list");}
   key(v,4);check((Integer)get(v,"screen")==0&&(Integer)get(v,"focus")==3,"remote Back keeps original main index");
   check(Settings.Secure.reads==0,"existing remote mapping does not read health");
  }

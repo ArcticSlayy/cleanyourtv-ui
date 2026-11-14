@@ -934,6 +934,7 @@ public class SettingsActivity extends Activity {
                 invalidate();
                 return;
             } else if (screen == REMOTE_KEYS) {
+                if (RemoteKeys.buttons(c).isEmpty()) return; // Nothing to choose; keep the empty list and focus intact.
                 openPicker(keysScroll + focus + 1);
             } else if (screen == HOME_SETTINGS && focus == CITY_ROW) {
                 askCity();
