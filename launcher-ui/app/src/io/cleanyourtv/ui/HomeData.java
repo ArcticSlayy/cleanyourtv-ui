@@ -292,8 +292,10 @@ final class HomeData {
      * Night at your location: from sunset to sunrise (like Apple's "Automatic" appearance: the light design darkens).
      * Uses the last weather fetched (it moves ~1 min a day); without data, 6:00 and 18:00.
      */
-    boolean isNight(long now) {
-        String theme = Prefs.theme();
+    boolean isNight(long now) { return isNight(now, Prefs.theme()); }
+
+    /** Local preview uses the same clock rule without changing persisted appearance. */
+    boolean isNight(long now, String theme) {
         if (theme.equals("dark")) return true;
         if (theme.equals("light")) return false;
         long t = Shaders.timeOfDay(now, 0);

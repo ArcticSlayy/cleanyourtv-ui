@@ -13,6 +13,7 @@ final class TestContext extends Context {
   try {if(f.isFile()) try(InputStream in=new FileInputStream(f)){p.load(in);}} catch(IOException e){throw new AssertionError(e);}
   InvocationHandler editor=(obj,m,args)->{
    String n=m.getName();
+   if(n.equals("putString")&&args[1]==null){p.remove(args[0]);return obj;} // Android putString(null) removes the key.
    if(n.equals("putBoolean")||n.equals("putString")||n.equals("putInt")||n.equals("putLong")){p.setProperty((String)args[0],String.valueOf(args[1]));return obj;}
    if(n.equals("clear")){p.clear();return obj;}
    if(n.equals("remove")){p.remove(args[0]);return obj;}

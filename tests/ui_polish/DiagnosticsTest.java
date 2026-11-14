@@ -126,7 +126,7 @@ public final class DiagnosticsTest {
   SettingsActivity activity=new SettingsActivity();activity.base=c;set(v,"activity",activity);
   String row=(String)call(v.getClass(),v,"rowText",new Class<?>[]{int.class},7);
   check(row.contains("Refresh picks"),"native Settings exposes a remote/accessibility-reachable named retry action");
-  check((Integer)invoke(v,"rowCount")==9,"retry remains reachable at index7 after appending Remote help at index8");
+  check((Integer)invoke(v,"rowCount")==10,"retry remains at index7, Remote help at8, visual presets appended at9");
   invoke(v,"activate");check(q.tasks.size()==1&&c.started.isEmpty(),"native action queues one metadata refresh, never an app/account/network-settings launch");
   invoke(v,"activate");check(q.tasks.size()==1&&(Integer)get(v,"focus")==7,"repeat activation is bounded and retains focus");
   for(String state:new String[]{"missing_key","loading","request_failed","stale","ready","not_requested"}){

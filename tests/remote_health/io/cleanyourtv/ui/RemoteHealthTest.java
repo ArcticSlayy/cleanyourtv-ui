@@ -40,12 +40,12 @@ public final class RemoteHealthTest {
   check(Settings.Secure.writes==0,"failed reads never repair settings");
  }
  static void route(File dir) throws Exception {
-  SettingsActivity.SettingsView v=view(dir);check((Integer)invoke(v,"rowCount")==9,"append ninth main Settings row");
+  SettingsActivity.SettingsView v=view(dir);check((Integer)invoke(v,"rowCount")==10,"existing nine rows plus visual presets");
   String[] old={"Screensaver, preview","Home Settings","Shelf","Remote Buttons","Services","TMDB account","TV Settings","Refresh picks"};
   for(int i=0;i<8;i++)check(((String)call(v.getClass(),v,"rowText",new Class<?>[]{int.class},i)).startsWith(old[i]),"existing main index "+i+" unchanged");
-  remoteRow(v);check((Integer)get(v,"focus")==8,"D-pad reaches row 8");key(v,20);check((Integer)get(v,"focus")==8,"last main row bounded");
+  remoteRow(v);check((Integer)get(v,"focus")==8,"D-pad reaches row 8");key(v,20);check((Integer)get(v,"focus")==9,"presets appended after Remote help");key(v,19);
   Spoken spoken=(Spoken)get(v,"spoken");List<Integer> ids=new ArrayList<>();spoken.source.items(ids);
-  check(ids.size()==9&&spoken.source.text(9).equals("Remote help"),"TalkBack exposes ninth label");
+  check(ids.size()==10&&spoken.source.text(9).equals("Remote help"),"TalkBack exposes ninth label");
   spoken.source.focus(9);spoken.source.click(9);check(AlertDialog.last!=null,"production spoken click opens dialog");
   check(Settings.Secure.reads==2&&activity.started.isEmpty(),"no secure reads before requested open, no automatic navigation");
   key(v,19);check((Integer)get(v,"focus")==7,"up restores previous main row");

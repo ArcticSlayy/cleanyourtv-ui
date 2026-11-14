@@ -13,6 +13,7 @@ public class View {
  public void setFocusable(boolean b){focusable=b;}public boolean isFocusable(){return focusable;}
  public boolean requestFocus(){focused=this;if(focus!=null)focus.onFocusChange(this,true);return true;}
  public void setBackgroundColor(int c){}public void setBackground(android.graphics.drawable.Drawable d){}
+ public void setMinimumHeight(int h){}
  public void setPadding(int l,int t,int r,int b){}public void setLayoutParams(ViewGroup.LayoutParams p){}
  public void setContentDescription(CharSequence s){}public int invalidations;public void invalidate(){invalidations++;}
  private float translation;private int visibility;

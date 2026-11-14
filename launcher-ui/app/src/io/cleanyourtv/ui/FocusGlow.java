@@ -22,6 +22,11 @@ final class FocusGlow {
         drawColor(canvas, shape, radius, focus, scale, art == null ? GlowColor.NEUTRAL : art.glowColor());
     }
 
+    /** Local settings sample only: explicit state, never a preference override. */
+    void drawPreview(Canvas canvas, RectF shape, float radius, float scale, boolean enabled) {
+        if (enabled) drawColor(canvas, shape, radius, 1, scale, GlowColor.NEUTRAL);
+    }
+
     private void drawColor(Canvas canvas, RectF shape, float radius, float focus, float scale, int color) {
         if (masks == null) masks = new Shadows();
         masks.glow(canvas, shape, radius, 24 * scale, Ui.alpha(color, 0.65f * Ui.clamp(focus)));

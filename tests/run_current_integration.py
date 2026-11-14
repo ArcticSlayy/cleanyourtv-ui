@@ -21,7 +21,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ('test_ui_polish', 'test_current_upgrade', 'test_api_diagnostics',
            'test_artwork_cache', 'test_tv_config_transaction', 'test_ui_config_keys', 'test_error_privacy',
-           'test_remote_health')
+           'test_remote_health', 'test_visual_presets')
 
 
 def require(ok, message):

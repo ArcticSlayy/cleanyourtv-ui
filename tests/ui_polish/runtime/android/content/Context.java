@@ -10,6 +10,7 @@ public abstract class Context {
  public String getPackageName(){return "io.cleanyourtv.ui";}
  public RuntimeException startFailure;
  public void startActivity(Intent i){if(startFailure!=null)throw startFailure;if(denyStart)throw new SecurityException("test denial");if(!pm.canResolve(i))throw new ActivityNotFoundException();started.add(i);}
+ public android.content.res.Resources getResources(){return new android.content.res.Resources();}
  public ContentResolver getContentResolver(){return null;}
  public Context getApplicationContext() { return this; }
  public abstract SharedPreferences getSharedPreferences(String name, int mode);

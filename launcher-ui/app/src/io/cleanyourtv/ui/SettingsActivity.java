@@ -47,6 +47,7 @@ import java.util.Set;
 public class SettingsActivity extends Activity {
     private SettingsView view;
     private AlertDialog remoteHelp;
+    private VisualPresets visualPresets;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -78,6 +79,10 @@ public class SettingsActivity extends Activity {
         if (remoteHelp != null) {
             remoteHelp.dismiss();
             remoteHelp = null;
+        }
+        if (visualPresets != null) {
+            visualPresets.close();
+            visualPresets = null;
         }
         closePreview();     // before pausing the view: closing the preview resumes it (view.resume)
         view.pause();
@@ -123,7 +128,7 @@ public class SettingsActivity extends Activity {
         private static final int MAIN = 0, HOME_SETTINGS = 2, REMOTE_KEYS = 3, PICKER = 4, SHELF_EDIT = 5;
         private static final float LIST_ROW_H = 68, LIST_ROW_GAP = 6;
         private static final int PICK_VISIBLE = 9;
-        private static final float LIST_X = 1000, LIST_R = 1824, LIST_TOP = 186, ROW_H = 74, ROW_GAP = 2;
+        private static final float LIST_X = 1000, LIST_R = 1824, LIST_TOP = 186, ROW_H = 66, ROW_GAP = 2;
         private static final int AMBER = 0xFFFFC266, INK = 0xFF1C1C1E;
 
         private final SettingsActivity activity;
@@ -203,7 +208,7 @@ public class SettingsActivity extends Activity {
                             Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                             Ui.tr("Conta TMDB, ", "TMDB account, ") + account(), Ui.tr("Ajustes da TV", "TV Settings"),
                             Ui.tr("Atualizar recomendações", "Refresh picks") + ", " + Recs.statusText(recs),
-                            Ui.tr("Ajuda do controle", "Remote help")};
+                            Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets")};
                     return row < names.length ? names[row] : "";
                 }
                 case HOME_SETTINGS: {
@@ -305,7 +310,7 @@ public class SettingsActivity extends Activity {
 
         private int rowCount() {
             switch (screen) {
-                case MAIN: return 9;
+                case MAIN: return 10;
                 case HOME_SETTINGS: return settingLabels().length;
                 case PICKER: return Math.min(PICK_VISIBLE, pickLabels.size());
                 case SHELF_EDIT: return Math.min(PICK_VISIBLE, shelfRows.size());
@@ -345,7 +350,7 @@ public class SettingsActivity extends Activity {
             String[] labels = {Ui.tr("Tela de Descanso", "Screensaver"), Ui.tr("Ajustes do Início", "Home Settings"),
                     Ui.tr("Prateleira", "Shelf"), Ui.tr("Botões do Controle", "Remote Buttons"), Ui.tr("Serviços", "Services"),
                     Ui.tr("Conta TMDB", "TMDB account"), Ui.tr("Ajustes da TV", "TV Settings"),
-                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help")};
+                    Ui.tr("Atualizar recomendações", "Refresh picks"), Ui.tr("Ajuda do controle", "Remote help"), Ui.tr("Visuais", "Visual presets")};
             for (int i = 0; i < labels.length; i++) {
                 float y = (LIST_TOP + i * (ROW_H + ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + ROW_H * k);
@@ -980,6 +985,10 @@ public class SettingsActivity extends Activity {
             } else if (focus == 8) {
                 if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
                 activity.remoteHelp = RemoteHelp.show(activity);
+            } else if (focus == 9) {
+                if (activity.visualPresets != null) activity.visualPresets.close();
+                activity.visualPresets = new VisualPresets(activity);
+                activity.visualPresets.show();
             } else {
                 activity.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }
