@@ -186,6 +186,9 @@ class CustomTileCache(unittest.TestCase):
     def test_non_url_null_empty_and_fit_unchanged(self):
         self.behavior('semantics')
 
+    def test_download_error_log_is_value_free(self):
+        self.behavior('privacy')
+
 
 if __name__ == "__main__":
     unittest.main()
