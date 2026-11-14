@@ -180,5 +180,46 @@ class UiPolishBehavior(unittest.TestCase):
         self.adaptive("idle_on")
 
 
+class CustomTileCache(unittest.TestCase):
+    """Production CustomTiles, real host PNG/filesystem; fake HTTPS, no network/device."""
+    @classmethod
+    def setUpClass(cls):
+        UiPolishBehavior.setUpClass()
+        cls.java = UiPolishBehavior.java
+        cls.work = WORK.parent / 'tile-cache-tests'
+        runtime = cls.work / 'runtime'
+        if runtime.exists():
+            shutil.rmtree(runtime)
+        shutil.copytree(WORK / 'runtime', runtime)
+        cls.cp = os.pathsep.join([str(runtime), *UiPolishBehavior.cp.split(os.pathsep)[1:]])
+        fixture = ROOT / 'tests/tile_cache'
+        UiPolishBehavior.command([str(Path(os.environ['JAVA_HOME']) / 'bin/javac'),
+            '-nowarn', '-encoding', 'UTF-8', '-cp', cls.cp, '-d', str(runtime),
+            *map(str, (fixture / 'runtime').rglob('*.java')), str(fixture / 'CustomTilesTest.java')])
+
+    def behavior(self, name):
+        output = UiPolishBehavior.command([self.java, '-ea', '-cp', self.cp,
+            'io.cleanyourtv.ui.CustomTilesTest', name, str(self.work / name)])
+        self.assertIn('PASS ' + name, output)
+
+    def test_colliding_https_urls_do_not_return_first_image(self):
+        self.behavior('collision')
+
+    def test_changed_url_never_returns_previous_image(self):
+        self.behavior('changed')
+
+    def test_identical_identity_reuses_cache(self):
+        self.behavior('reuse')
+
+    def test_same_basename_distinct_content_and_package(self):
+        self.behavior('basename')
+
+    def test_legacy_entries_ignored_and_left_untouched(self):
+        self.behavior('legacy')
+
+    def test_non_url_null_empty_and_fit_unchanged(self):
+        self.behavior('semantics')
+
+
 if __name__ == "__main__":
     unittest.main()
