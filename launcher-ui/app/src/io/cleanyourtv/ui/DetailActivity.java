@@ -296,7 +296,7 @@ public class DetailActivity extends Activity {
         if (!cert.isEmpty()) pills.addView(pill(cert, false));
         if (!year.isEmpty()) pills.addView(pill(year, false));
         double vote = o.optDouble("vote_average");
-        if (vote > 0) pills.addView(pill(String.format(Ui.PT, "★ %.1f", vote), false));
+        if (vote > 0) pills.addView(pill(String.format(Ui.locale(), "★ %.1f", vote), false));
         int runtime = o.optInt("runtime");
         int seasons = o.optInt("number_of_seasons");
         if (movie && runtime > 0) pills.addView(pill(Strings.duration(runtime), false));
@@ -663,7 +663,7 @@ public class DetailActivity extends Activity {
         JSONObject details = r.optJSONObject("author_details");
         double rating = details == null ? 0 : details.optDouble("rating", 0);
         TextView who = TvUi.text(this, k, 25, Ui.medium, TvUi.INK);
-        who.setText(r.optString("author") + (rating > 0 ? String.format(Ui.PT, "  ·  ★ %.0f", rating) : ""));
+        who.setText(r.optString("author") + (rating > 0 ? String.format(Ui.locale(), "  ·  ★ %.0f", rating) : ""));
         TextView body = TvUi.text(this, k, 23, Ui.regular, TvUi.DIM);
         body.setText(r.optString("content").replaceAll("\\s+", " "));
         body.setMaxLines(4);

@@ -2448,7 +2448,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
         List<String> meta = new ArrayList<>();
         meta.add(t.kind.equals("movie") ? Strings.get(R.string.movie) : Strings.get(R.string.show));
         if (!t.year.isEmpty()) meta.add(t.year);
-        if (t.vote > 0) meta.add(String.format(Ui.PT, "★ %.1f", t.vote));
+        if (t.vote > 0) meta.add(String.format(Ui.locale(), "★ %.1f", t.vote));
         if (Tmdb.isSeen(this, t.kind, t.id)) meta.add("✓ " + Strings.get(R.string.seen));
         heroMeta.setText(TextUtils.join("  ·  ", meta));
     }

@@ -141,7 +141,7 @@ final class EpisodeList extends LinearLayout {
         int runtime = e.optInt("runtime");
         if (runtime > 0) parts.add(runtime + " min");
         double vote = e.optDouble("vote_average");
-        if (vote > 0) parts.add(String.format(Ui.PT, "★ %.1f", vote));
+        if (vote > 0) parts.add(String.format(Ui.locale(), "★ %.1f", vote));
         meta.setText(TextUtils.join("  ·  ", parts));
         over.setText(e.optString("overview"));
         texts.addView(title);
