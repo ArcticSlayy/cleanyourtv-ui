@@ -1017,7 +1017,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void updatePalette() {
         HomeData.Weather wx = data.weather;
-        Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
+        // Theme "dark": always the night sky, never the day's blue or the sunset's orange.
+        if ("dark".equals(Prefs.theme())) Shaders.dream(scene.palette);
+        else Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
         scene.applyPalette();
     }
 
