@@ -522,5 +522,9 @@
     <string name="sports_open">"Open Sports"</string>
     <string name="sports_hint">"OK opens Sports settings."</string>
     <string name="stremio_button">"Stremio button"</string>
+    <string name="drawing">"Drawing"</string>
+    <string name="drawing_auto">"Auto"</string>
+    <string name="drawing_smooth">"Smooth"</string>
+    <string name="drawing_light">"Light"</string>
     <string name="open_in_stremio">"Open in Stremio"</string>
 </resources>

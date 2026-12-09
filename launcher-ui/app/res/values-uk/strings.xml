@@ -530,5 +530,9 @@
     <string name="sports_open">"Відкрити спорт"</string>
     <string name="sports_hint">"OK відкриває налаштування спортивних ярликів."</string>
     <string name="stremio_button">"Кнопка Stremio"</string>
+    <string name="drawing">"Малювання"</string>
+    <string name="drawing_auto">"Авто"</string>
+    <string name="drawing_smooth">"Плавне"</string>
+    <string name="drawing_light">"Легке"</string>
     <string name="open_in_stremio">"Відкрити в Stremio"</string>
 </resources>

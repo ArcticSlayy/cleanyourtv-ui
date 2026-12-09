@@ -205,7 +205,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[25];
+        private final Spring[] pop = new Spring[26];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -677,10 +677,10 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "pictures", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, then one row per coin. */
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, drawing, then one row per coin. */
         private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
-        // Keep the upstream row indices pinned; insert our switch before the actual coin rows.
-        private static final int STREMIO_ROW = COIN_ROWS, FIRST_COIN_ROW = STREMIO_ROW + 1;
+        // Keep the upstream row indices pinned; insert our switches before the actual coin rows.
+        private static final int STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FIRST_COIN_ROW = DRAWING_ROW + 1;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -715,6 +715,7 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.home_wallpaper));
             l.add(Strings.get(R.string.sports_title));
             l.add(Strings.get(R.string.stremio_button));
+            l.add(Strings.get(R.string.drawing));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -755,6 +756,9 @@ public class SettingsActivity extends Activity {
             v[WALLPAPER_ROW] = onOff(Prefs.wallpaper());
             v[SPORTS_ROW] = onOff(Prefs.showSports());
             v[STREMIO_ROW] = onOff(Prefs.stremioButton());
+            String drawing = Prefs.drawing();
+            v[DRAWING_ROW] = Strings.get(drawing.equals("smooth") ? R.string.drawing_smooth
+                    : drawing.equals("light") ? R.string.drawing_light : R.string.drawing_auto);
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = FIRST_COIN_ROW; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - FIRST_COIN_ROW));
             v[v.length - 1] = "›";
@@ -883,6 +887,11 @@ public class SettingsActivity extends Activity {
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;
                 case STREMIO_ROW: Prefs.setStremioButton(!Prefs.stremioButton()); return;
+                case DRAWING_ROW: {
+                    int at = java.util.Arrays.asList(Prefs.DRAWINGS).indexOf(Prefs.drawing());
+                    Prefs.setDrawing(Prefs.DRAWINGS[(at + dir + Prefs.DRAWINGS.length) % Prefs.DRAWINGS.length]);
+                    return;
+                }
                 default:
                     if (!Prefs.quotes()) return;
                     Prefs.setCoin(focus - FIRST_COIN_ROW, !Prefs.coin(focus - FIRST_COIN_ROW));

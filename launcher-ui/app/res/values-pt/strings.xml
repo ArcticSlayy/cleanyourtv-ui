@@ -513,5 +513,9 @@
     <string name="sports_open">"Abrir esportes"</string>
     <string name="sports_hint">"OK abre as configurações de esportes."</string>
     <string name="stremio_button">"Botão do Stremio"</string>
+    <string name="drawing">"Desenho"</string>
+    <string name="drawing_auto">"Auto"</string>
+    <string name="drawing_smooth">"Suave"</string>
+    <string name="drawing_light">"Leve"</string>
     <string name="open_in_stremio">"Abrir no Stremio"</string>
 </resources>

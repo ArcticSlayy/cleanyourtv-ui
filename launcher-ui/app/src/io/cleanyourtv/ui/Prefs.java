@@ -29,6 +29,7 @@ final class Prefs {
         app = c.getApplicationContext();
         motionVersion = -1;
         Ui.applyLanguage(app);   // the language picked on the TV, now that it can be read
+        Ui.applyDrawing();
         fixDreamComponent();
     }
 
@@ -73,6 +74,22 @@ final class Prefs {
     }
 
     static void setTheme(String v) { put("theme", v); }
+
+    /** "auto" keeps the device rule, "smooth" uses hardware layers on Android 12+, "light" saves RAM. */
+    static final String[] DRAWINGS = {"auto", "smooth", "light"};
+
+    static boolean validDrawing(String v) { return java.util.Arrays.asList(DRAWINGS).contains(v); }
+
+    static String drawing() {
+        String v = sp().getString("drawing", "auto");
+        return validDrawing(v) ? v : "auto";
+    }
+
+    static void setDrawing(String v) {
+        if (!validDrawing(v)) return;
+        put("drawing", v);
+        Ui.applyDrawing();
+    }
 
     // Read once per settings version, not once per spring or fade in the drawing loops.
     private static int motionVersion = -1;
@@ -239,6 +256,7 @@ final class Prefs {
         app.getSharedPreferences("settings", Context.MODE_MULTI_PROCESS);
         motionVersion = -1;   // the other process has its own version counter
         Ui.applyLanguage(app);
+        Ui.applyDrawing();
     }
 
     // MARK: - At power-on
