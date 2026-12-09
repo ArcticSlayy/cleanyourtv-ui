@@ -17,6 +17,7 @@
          (for "All Apps"). -->
     <queries>
         <package android:name="com.netflix.ninja" />
+        <package android:name="com.stremio.one" />
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.amazon.amazonvideo.livingroom" />
         <package android:name="com.disney.disneyplus" />
@@ -165,6 +166,13 @@
             android:exported="false"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:theme="@style/CleanYourTV.Home" />
+
+        <activity
+            android:name=".SportsActivity"
+            android:process=":home"
+            android:exported="false"
+            android:screenOrientation="landscape"
             android:theme="@style/CleanYourTV.Home" />
 
         <activity

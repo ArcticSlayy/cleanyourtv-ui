@@ -59,7 +59,7 @@ final class Scene {
             glassPaint.setShader(glass);
             liquidPaint.setShader(liquid);
         } catch (RuntimeException | LinkageError e) {   // Android 9 to 12: no AGSL, flat look instead
-            AppLog.w("shader unavailable, using gradient: " + e.getMessage());
+            AppLog.w("shader unavailable, using gradient");
             aurora = null;
             glass = null;
             liquid = null;

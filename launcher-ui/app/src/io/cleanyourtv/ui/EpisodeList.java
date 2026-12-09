@@ -31,6 +31,7 @@ final class EpisodeList extends LinearLayout {
     private final Activity a;
     private final float k;
     private final int series;
+    private final String stremioImdb;
     private final String request;          // the show's request for the watch providers (docs/specs/provider.md); null without
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<JSONObject> pending = new ArrayList<>();
@@ -38,12 +39,13 @@ final class EpisodeList extends LinearLayout {
     private boolean hasProviders, asking;
     private TmdbLists.Progress progress;
 
-    EpisodeList(Activity a, float k, int series, String request) {
+    EpisodeList(Activity a, float k, int series, String request, String stremioImdb) {
         super(a);
         this.a = a;
         this.k = k;
         this.series = series;
         this.request = request;
+        this.stremioImdb = stremioImdb;
         setOrientation(VERTICAL);
         setClipChildren(false);
     }
@@ -77,7 +79,7 @@ final class EpisodeList extends LinearLayout {
                 });
             } catch (Exception e) {
                 main.post(() -> {
-                    if (mine == generation) loading.setText(Strings.get(R.string.couldnt_open_the_season_prefix) + e.getMessage());
+                    if (mine == generation) loading.setText(Strings.get(R.string.couldnt_open_the_season_prefix) + Strings.error(e));
                 });
             }
         }).start();
@@ -139,7 +141,7 @@ final class EpisodeList extends LinearLayout {
         int runtime = e.optInt("runtime");
         if (runtime > 0) parts.add(runtime + " min");
         double vote = e.optDouble("vote_average");
-        if (vote > 0) parts.add(String.format(Ui.PT, "★ %.1f", vote));
+        if (vote > 0) parts.add(String.format(Ui.locale(), "★ %.1f", vote));
         meta.setText(TextUtils.join("  ·  ", parts));
         over.setText(e.optString("overview"));
         texts.addView(title);
@@ -160,7 +162,8 @@ final class EpisodeList extends LinearLayout {
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(14 * k);
-        if (!hasProviders) {
+        String stremioUrl = StremioUris.episode(stremioImdb, season, number);
+        if (!hasProviders && stremioUrl == null) {
             row.setLayoutParams(lp);
             return row;
         }
@@ -170,11 +173,20 @@ final class EpisodeList extends LinearLayout {
         outer.setGravity(Gravity.CENTER_VERTICAL);
         outer.setLayoutParams(lp);
         outer.addView(row, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TvUi.Action watch = TvUi.action(a, k, R.drawable.ic_play, null, v -> watchEpisode(number));
-        watch.setContentDescription(Strings.get(R.string.watch_episode_button));
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wp.leftMargin = Math.round(20 * k);
-        outer.addView(watch, wp);
+        if (stremioUrl != null) {
+            TvUi.Action stremio = TvUi.action(a, k, R.drawable.ic_play, Strings.get(R.string.open_in_stremio),
+                    v -> DeepLinks.openStremio(a, stremioUrl));
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.leftMargin = Math.round(20 * k);
+            outer.addView(stremio, sp);
+        }
+        if (hasProviders) {
+            TvUi.Action watch = TvUi.action(a, k, R.drawable.ic_play, null, v -> watchEpisode(number));
+            watch.setContentDescription(Strings.get(R.string.watch_episode_button));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            wp.leftMargin = Math.round(20 * k);
+            outer.addView(watch, wp);
+        }
         return outer;
     }
 
@@ -221,7 +233,7 @@ final class EpisodeList extends LinearLayout {
                         Tmdb.setEpisodeSeen(a, series, s, number, true);
                         main.post(relabel);
                     } catch (Exception ex) {
-                        main.post(() -> Toast.makeText(a, ex.getMessage(), Toast.LENGTH_LONG).show());
+                        main.post(() -> Toast.makeText(a, Strings.get(R.string.couldnt_save_the_rating_prefix) + Strings.error(ex), Toast.LENGTH_LONG).show());
                     }
                 }).start())
                 .show();

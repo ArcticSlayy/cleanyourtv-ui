@@ -72,7 +72,8 @@ public class DetailActivity extends Activity {
     private JSONObject baseRequest;
     private TvUi.Flow actions;
     private final List<View> providerChips = new ArrayList<>();
-    private View providerWatchButton;
+    private View providerWatchButton, stremioButton;
+    private String stremioImdb;
     private boolean streamingWatch, keyPressed;
     private int providerStamp;
     private int askGeneration;
@@ -166,7 +167,7 @@ public class DetailActivity extends Activity {
                     }
                 }
             } catch (Exception e) {
-                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_title_prefix) + e.getMessage()));
+                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_title_prefix) + Strings.error(e)));
             }
         }).start();
     }
@@ -180,8 +181,11 @@ public class DetailActivity extends Activity {
         title = new Tmdb.Title(kind, id, name, o.optString("poster_path"), o.optString("backdrop_path"), year, o.optDouble("vote_average"));
         int yearNumber = 0;
         try { yearNumber = Integer.parseInt(year); } catch (NumberFormatException ignored) {}
+        JSONObject externalIds = o.optJSONObject("external_ids");
         baseRequest = WatchProviders.request(kind, id, name, o.optString(movie ? "original_title" : "original_name"), yearNumber,
-                o.optJSONObject("external_ids"), 0, 0);
+                externalIds, 0, 0);
+        stremioImdb = externalIds != null && DeepLinks.stremioEnabled(this)
+                ? externalIds.optString("imdb_id", null) : null;
 
         JSONObject region = region(o);
         String[] watchApp = firstApp(this, region);
@@ -292,7 +296,7 @@ public class DetailActivity extends Activity {
         if (!cert.isEmpty()) pills.addView(pill(cert, false));
         if (!year.isEmpty()) pills.addView(pill(year, false));
         double vote = o.optDouble("vote_average");
-        if (vote > 0) pills.addView(pill(String.format(Ui.PT, "★ %.1f", vote), false));
+        if (vote > 0) pills.addView(pill(String.format(Ui.locale(), "★ %.1f", vote), false));
         int runtime = o.optInt("runtime");
         int seasons = o.optInt("number_of_seasons");
         if (movie && runtime > 0) pills.addView(pill(Strings.duration(runtime), false));
@@ -332,13 +336,21 @@ public class DetailActivity extends Activity {
         actions = new TvUi.Flow(this, px(16), px(16));
         actions.setPadding(0, px(30), 0, px(16));
         boolean account = Tmdb.signedIn(this);
+        String stremioUrl = StremioUris.title(kind, stremioImdb);
+        stremioButton = null;
+        if (stremioUrl != null) {
+            stremioButton = TvUi.action(this, k, R.drawable.ic_play, Strings.get(R.string.open_in_stremio),
+                    v -> DeepLinks.openStremio(this, stremioUrl));
+            actions.addView(stremioButton);
+        }
         if (progress != null) {
             primaryButton = TvUi.action(this, k, R.drawable.ic_play, resumeLabel(), v -> resume());
             actions.addView(primaryButton);
         }
         if (watchApp != null) {
-            actions.addView(TvUi.action(this, k, R.drawable.ic_play, Strings.get(R.string.watch_on_prefix) + watchApp[1], v -> watch(watchApp[0])));
-            if (progress == null) primaryButton = (TvUi.Action) actions.getChildAt(0);
+            TvUi.Action watch = TvUi.action(this, k, R.drawable.ic_play, Strings.get(R.string.watch_on_prefix) + watchApp[1], v -> watch(watchApp[0]));
+            actions.addView(watch);
+            if (progress == null) primaryButton = watch;
             if (progress != null && progress.t > 30) {
                 // CleanYourTV can't seek and never writes tk:watching: the app decides where to start.
                 startOverButton = TvUi.action(this, k, R.drawable.ic_replay, Strings.get(R.string.start_over), v -> watch(watchApp[0]));
@@ -476,7 +488,7 @@ public class DetailActivity extends Activity {
         sp.leftMargin = px(24);
         head.addView(seasonButton, sp);
         content.addView(head);
-        episodeList = new EpisodeList(this, k, id, baseRequest == null ? null : baseRequest.toString());
+        episodeList = new EpisodeList(this, k, id, baseRequest == null ? null : baseRequest.toString(), stremioImdb);
         episodeList.setPadding(0, 0, px(96), 0);
         episodeList.setProgress(progress);
         content.addView(episodeList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -651,7 +663,7 @@ public class DetailActivity extends Activity {
         JSONObject details = r.optJSONObject("author_details");
         double rating = details == null ? 0 : details.optDouble("rating", 0);
         TextView who = TvUi.text(this, k, 25, Ui.medium, TvUi.INK);
-        who.setText(r.optString("author") + (rating > 0 ? String.format(Ui.PT, "  ·  ★ %.0f", rating) : ""));
+        who.setText(r.optString("author") + (rating > 0 ? String.format(Ui.locale(), "  ·  ★ %.0f", rating) : ""));
         TextView body = TvUi.text(this, k, 23, Ui.regular, TvUi.DIM);
         body.setText(r.optString("content").replaceAll("\\s+", " "));
         body.setMaxLines(4);
@@ -929,7 +941,7 @@ public class DetailActivity extends Activity {
                 task.run();
                 main.post(this::labels);
             } catch (Exception e) {
-                main.post(() -> Toast.makeText(this, failure + e.getMessage(), Toast.LENGTH_LONG).show());
+                main.post(() -> Toast.makeText(this, failure + Strings.error(e), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -1174,13 +1186,14 @@ public class DetailActivity extends Activity {
             WatchProviders.Item item = first;
             providerWatchButton = TvUi.action(this, k, R.drawable.ic_play, Strings.get(R.string.watch_on_prefix) + item.provider.label, v -> openProviderItem(item));
             boolean continuing = progress != null && primaryButton != null;
-            actions.addView(providerWatchButton, continuing ? 1 : 0);
+            int watchAt = (stremioButton != null ? 1 : 0) + (continuing ? 1 : 0);
+            actions.addView(providerWatchButton, watchAt);
             if (progress != null && progress.t > 30) {
                 // CleanYourTV can't seek and never writes tk:watching: the app decides where to start.
                 providerStartOver = TvUi.action(this, k, R.drawable.ic_replay, Strings.get(R.string.start_over), v -> openProviderItem(item));
-                actions.addView(providerStartOver, continuing ? 2 : 1);
+                actions.addView(providerStartOver, watchAt + 1);
             }
-            if (!keyPressed && getCurrentFocus() == initialFocus) {
+            if (stremioButton == null && !keyPressed && getCurrentFocus() == initialFocus) {
                 providerWatchButton.requestFocus();
                 initialFocus = providerWatchButton;
             }

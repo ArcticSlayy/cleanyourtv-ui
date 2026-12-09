@@ -46,7 +46,7 @@ class SettingsAtRest(unittest.TestCase):
         on_draw = block(text, "protected void onDraw(Canvas c)")
         self.assertRegex(on_draw, r"if \(running && moving && !framePending\) \{\s*framePending = true;\s*"
                                   r"Choreographer\.getInstance\(\)\.postFrameCallback\(this\);")
-        self.assertIn("moving |= pop[i].step(dt)", on_draw)
+        self.assertIn("moving |= pop[i].step(dt, reduceMotion)", on_draw)
 
     def test_pause_clears_pending_frame(self):
         body = block(source(), "void pause()")
@@ -55,7 +55,7 @@ class SettingsAtRest(unittest.TestCase):
 
     def test_aurora_keeps_its_own_clock(self):
         on_draw = block(source(), "protected void onDraw(Canvas c)")
-        self.assertIn("skySeconds += dt", on_draw)
+        self.assertIn("if (!reduceMotion) skySeconds += dt", on_draw)
         self.assertIn("scene.advance(skySeconds)", on_draw)
         self.assertNotIn("startedAt", source())
 

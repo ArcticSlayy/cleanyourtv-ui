@@ -1,6 +1,8 @@
 package io.cleanyourtv.ui;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -103,7 +105,7 @@ final class PowerOn {
                 a.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                         .setPackage(a.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (RuntimeException e) {
-                AppLog.w("at power-on: " + e.getMessage());
+                AppLog.w("at power-on: home launch failed");
             }
         } else {
             AppLog.w("at power-on: another screen is in front, nothing more");
@@ -148,10 +150,30 @@ final class PowerOn {
         }
         waiting = null;
         View from = a.getWindow().getDecorView();
+        HomeApps.Item input = HomeApps.liveButtonInput(a);
+        if (input != null) {
+            AppLog.w("at power-on: Live TV button input");
+            openInput(a, input, from);
+            return;
+        }
         HomeApps.Item item = HomeApps.action(HomeApps.LIVE_TV, "live", Strings.get(R.string.live_tv), "tv");
         AppLog.w("at power-on: Live TV");
         if (!HomeApps.open(a, item, from, 0, 0, from.getWidth(), from.getHeight())) {
             AppLog.w("at power-on: no Live TV on this TV");
+        }
+    }
+
+    /** Match the Live key's HDMI route; remember only a successfully started input. */
+    private static void openInput(Activity a, HomeApps.Item input, View from) {
+        Intent intent = HomeApps.inputIntent(a, input);
+        if (intent == null) return;
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            a.startActivity(intent, ActivityOptions.makeScaleUpAnimation(from, 0, 0,
+                    Math.max(1, from.getWidth()), Math.max(1, from.getHeight())).toBundle());
+            RemoteKeys.rememberInput(a, input.inputId);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            AppLog.w("at power-on: input launch failed");
         }
     }
 

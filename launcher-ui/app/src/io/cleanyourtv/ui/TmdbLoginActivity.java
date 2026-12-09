@@ -98,8 +98,9 @@ public class TmdbLoginActivity extends Activity {
             return;
         }
         TmdbLists.Status st = TmdbLists.status(this);
+        String err = st.error.matches("TMDB [0-9]{3}") ? st.error : Strings.get(R.string.try_again_later);
         syncLine.setText(st.error.isEmpty() ? Strings.get(R.string.lists_synced, st.watching, st.watched)
-                : Strings.get(R.string.lists_sync_failed, st.error));
+                : Strings.get(R.string.lists_sync_failed, err));
     }
 
     private void syncNow() {
@@ -167,7 +168,7 @@ public class TmdbLoginActivity extends Activity {
                 }
                 main.post(() -> { if (!isFinishing()) status.setText(Strings.get(R.string.the_link_expired_go_back_and_open_it_again)); });
             } catch (Exception e) {
-                main.post(() -> { if (!isFinishing()) status.setText(Strings.get(R.string.couldnt_connect_prefix) + e.getMessage()); });
+                main.post(() -> { if (!isFinishing()) status.setText(Strings.get(R.string.couldnt_connect_prefix) + Strings.error(e)); });
             }
         }).start();
     }

@@ -128,7 +128,7 @@ public class GridActivity extends Activity {
             } catch (Exception e) {
                 main.post(() -> {
                     loading = false;
-                    if (grid.count == 0) status.setText(Strings.get(R.string.couldnt_load_prefix) + e.getMessage());
+                    if (grid.count == 0) status.setText(Strings.get(R.string.couldnt_load_prefix) + Strings.error(e));
                 });
             }
         }).start();

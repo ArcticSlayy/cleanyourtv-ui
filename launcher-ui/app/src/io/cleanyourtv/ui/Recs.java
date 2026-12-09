@@ -144,7 +144,7 @@ final class Recs {
                 }
             });
         } catch (RuntimeException e) {
-            AppLog.w("recommendations: no network callback: " + e.getMessage());
+            AppLog.w("recommendations: no network callback");
         }
     }
 
@@ -291,7 +291,7 @@ final class Recs {
                         if (pick.pkg != null) download(pick);
                     } catch (Exception e) {
                         failures++;
-                        last = e.getMessage() == null ? e.toString() : e.getMessage();
+                        last = Strings.recsError(e.getMessage());
                     }
                 }
                 save();
@@ -299,7 +299,7 @@ final class Recs {
                 error = "";
                 failedAt = 0;
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = Strings.recsError(e.getMessage());
                 failedAt = System.currentTimeMillis();
                 AppLog.w("recommendations: " + error);
             } finally {
@@ -364,7 +364,7 @@ final class Recs {
                         if (p.pkg != null) download(p);
                     } catch (Exception e) {
                         failures++;
-                        last = e.getMessage() == null ? e.toString() : e.getMessage();
+                        last = Strings.recsError(e.getMessage());
                     }
                 }
                 save();
@@ -398,7 +398,7 @@ final class Recs {
                     fetchDetails(p);
                     changed = true;
                 } catch (Exception e) {
-                    AppLog.w("recommendation details: " + e.getMessage());
+                    AppLog.w("recommendation details unavailable");
                 }
             }
             if (!changed) return;
@@ -763,7 +763,7 @@ final class Recs {
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
             //noinspection ResultOfMethodCallIgnored
             f.delete();
-            AppLog.w("recommendation image: " + e.getMessage());
+            AppLog.w("recommendation image unavailable");
         }
     }
 

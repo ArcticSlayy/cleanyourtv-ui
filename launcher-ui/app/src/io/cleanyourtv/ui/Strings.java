@@ -29,4 +29,23 @@ final class Strings {
         return minutes >= 60 ? get(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
                 : get(R.string.duration_minutes, minutes);
     }
+
+    /** Safe user-facing failure detail: keeps only fixed TMDB/key status, never raw URLs, paths or queries. */
+    static String error(Throwable e) {
+        String m = e == null ? null : e.getMessage();
+        if (m != null) {
+            String noKey = get(R.string.no_tmdb_key);
+            if (m.equals(noKey)) return noKey;
+            if (m.length() >= 8 && m.substring(0, 8).matches("TMDB [0-9]{3}")
+                    && (m.length() == 8 || m.charAt(8) == ':')) return m.substring(0, 8);
+        }
+        return get(R.string.try_again_later);
+    }
+
+    /** Fixed recommendation status categories: keeps only known fixed messages, never raw exception text. */
+    static String recsError(String m) {
+        if (m != null && (m.equals("no TMDB key") || m.equals("TMDB rejected the key")
+                || m.matches("TMDB returned HTTP [0-9]{3}") || m.equals("couldn't save the image"))) return m;
+        return "request failed";
+    }
 }

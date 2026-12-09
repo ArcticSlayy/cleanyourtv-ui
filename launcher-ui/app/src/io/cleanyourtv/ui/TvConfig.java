@@ -69,6 +69,14 @@ final class TvConfig {
         if (text == null) return false;
         try {
             JSONObject o = new JSONObject(text);
+            if (o.has("show_sports") && !(o.get("show_sports") instanceof Boolean)) {
+                throw new IllegalArgumentException("show_sports must be a boolean");
+            }
+            if (o.has("sports_items")) SportsConfig.parse(o.get("sports_items"));
+            if (o.has("focus_glow") && !(o.get("focus_glow") instanceof Boolean)) {
+                throw new IllegalArgumentException("focus_glow must be a boolean");
+            }
+            if (o.has("focus_glow")) Prefs.setFocusGlow(o.getBoolean("focus_glow"));
             // "dock_apps" is the CleanYourTV launcher's name for the shelf: a theme's config.json works as is.
             JSONArray shelf = o.has("shelf") ? o.optJSONArray("shelf") : o.optJSONArray("dock_apps");
             if (shelf != null) Prefs.setShelf(packages(shelf));
@@ -85,6 +93,16 @@ final class TvConfig {
                         String.valueOf(city.getDouble("longitude")));
             }
             if (o.has("theme")) Prefs.setTheme(o.getString("theme"));
+            if (o.has("focus_style")) {
+                String style = o.optString("focus_style");
+                if (Prefs.validFocusStyle(style)) Prefs.setFocusStyle(style);
+                else AppLog.w("config.json: focus_style skipped");
+            }
+            if (o.has("drawing")) {
+                String drawing = o.optString("drawing");
+                if (Prefs.validDrawing(drawing)) Prefs.setDrawing(drawing);
+                else AppLog.w("config.json: drawing skipped");
+            }
             if (o.has("top_of_screen")) {
                 String top = o.optString("top_of_screen").trim();
                 if (top.equals(Prefs.TOP_PICKS) || top.equals(Prefs.TOP_CONTINUE)) Prefs.setTopOfScreen(top);
@@ -124,7 +142,7 @@ final class TvConfig {
                 for (java.util.Iterator<String> it = buttons.keys(); it.hasNext(); ) {
                     String key = it.next(), action = buttons.optString(key);
                     if (validButton(key) && validAction(action)) Prefs.setButton(key, action);
-                    else AppLog.w("config.json: button " + key + " skipped");
+                    else AppLog.w("config.json: button skipped");
                 }
             }
             JSONArray appKeys = o.optJSONArray("app_keys");
@@ -132,7 +150,7 @@ final class TvConfig {
                 for (int i = 0; i < appKeys.length(); i++) {
                     String[] b = appKey(appKeys.optString(i));
                     if (b != null && validAction(b[1])) Prefs.setButton(b[0], b[1]);
-                    else AppLog.w("config.json: app_keys " + appKeys.optString(i) + " skipped");
+                    else AppLog.w("config.json: app_keys entry skipped");
                 }
             }
             JSONObject providers = o.optJSONObject("providers");
@@ -158,10 +176,32 @@ final class TvConfig {
             if (o.has("show_system_apps")) Prefs.setSystemApps(o.getBoolean("show_system_apps"));
             if (o.has("screensaver_ok")) Prefs.setScreensaverOk(o.getBoolean("screensaver_ok"));
             if (o.has("app_store_button")) Prefs.setStoreButton(o.getBoolean("app_store_button"));
+            // Optional private wallpaper; missing keys leave TV choices alone.
+            if (o.has("wallpaper")) Prefs.setWallpaper(Boolean.TRUE.equals(o.get("wallpaper")));
+            if (o.has("wallpaper_rotate")) Prefs.setWallpaperRotate(Boolean.TRUE.equals(o.get("wallpaper_rotate")));
+            if (o.has("wallpaper_pictures")) {
+                JSONArray a = o.optJSONArray("wallpaper_pictures");
+                List<String> names = new ArrayList<>();
+                if (a != null && a.length() <= Prefs.WALLPAPER_MAX) for (int i = 0; i < a.length(); i++) {
+                    Object name = a.get(i);
+                    if (!(name instanceof String) || !Prefs.wallpaperName((String) name)) { names.clear(); break; }
+                    if (!names.contains(name)) names.add((String) name);
+                }
+                Prefs.setWallpaperPictures(String.join(",", names));
+                Prefs.setWallpaperIndex(0);
+            }
+            if (o.has("wallpaper_dim")) {
+                Object raw = o.get("wallpaper_dim");
+                double n = raw instanceof Number ? ((Number) raw).doubleValue() : 60;
+                Prefs.setWallpaperDim(n == 40 || n == 80 ? (int) n : 60);
+            }
+            if (o.has("wallpaper_fit")) Prefs.setWallpaperFit("fit".equals(o.get("wallpaper_fit")) ? "fit" : "fill");
+            if (o.has("sports_items")) Prefs.setSportsItems(o.getJSONArray("sports_items").toString());
+            if (o.has("show_sports")) Prefs.setShowSports(o.getBoolean("show_sports"));
             AppLog.w("config.json applied");
             return true;
         } catch (Exception e) {
-            AppLog.w("config.json not applied: " + e.getMessage());
+            AppLog.w("config.json not applied");
             return false;
         }
     }
@@ -194,7 +234,7 @@ final class TvConfig {
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
             out.write(remote.toString(2).getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            AppLog.w("config.json: remote not written: " + e.getMessage());
+            AppLog.w("config.json: remote not written");
             return;
         }
         if (!tmp.renameTo(new File(dir, "remote.json"))) AppLog.w("config.json: remote not written");

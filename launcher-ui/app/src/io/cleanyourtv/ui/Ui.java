@@ -30,11 +30,16 @@ import java.util.function.Supplier;
 final class Ui {
     private Ui() {}
 
-    /** Cheaper drawing paths for older Android versions and TVs with less than 3 GiB of usable RAM. */
-    static final boolean LEGACY = Build.VERSION.SDK_INT < 31 || smallMemory();
+    /** Cheaper drawing paths, selected once settings can be read and whenever Drawing changes. */
+    static volatile boolean LEGACY;
+
+    static void applyDrawing() {
+        String drawing = Prefs.drawing();
+        LEGACY = Build.VERSION.SDK_INT < 31 || "light".equals(drawing)
+                || ("auto".equals(drawing) && smallMemory());
+    }
 
     private static boolean smallMemory() {
-        // LEGACY is initialized before Ui.init provides a Context.
         try (BufferedReader reader = new BufferedReader(new FileReader("/proc/meminfo"))) {
             String line = reader.readLine();
             if (line != null && line.startsWith("MemTotal:")) {
@@ -159,6 +164,31 @@ final class Ui {
     static int alpha(int color, float a) {
         int base = (color >>> 24) & 255;
         return (Math.round(base * Math.max(0, Math.min(1, a))) << 24) | (color & 0xFFFFFF);
+    }
+
+    private static final int GLASS_FOCUS_FILL = 0x38FFFFFF;
+    static final int GLASS_FOCUS_RIM = 0xB3FFFFFF;
+
+    static int focusFill(int solid) { return Prefs.glassFocus ? GLASS_FOCUS_FILL : solid; }
+
+    /** Keep the hierarchy of dimmed values / disabled options, but never dark ink on glass. */
+    static int focusText(int solid) { return Prefs.glassFocus ? (solid | 0x00FFFFFF) : solid; }
+
+    static float focusStroke(Context c) { return 2 * c.getResources().getDisplayMetrics().density; }
+
+    /** The same focus palette as TvUi's drawable, with the canvas spring controlling opacity. */
+    static void drawFocus(Context context, Canvas c, RectF r, float radius, Paint p, int solid, float f) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(alpha(focusFill(solid), f));
+        c.drawRoundRect(r, radius, radius, p);
+        if (Prefs.glassFocus) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(focusStroke(context));
+            p.setColor(alpha(GLASS_FOCUS_RIM, f));
+            c.drawRoundRect(r, radius, radius, p);
+            p.setStyle(Paint.Style.FILL);
+        }
     }
 
     static float clamp(float v) {

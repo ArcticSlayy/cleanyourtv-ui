@@ -123,6 +123,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     private RuntimeShader glassShader;
     private boolean running, dirty = true, chromeDirty = true;
     private boolean fallback;       // the aurora with the clock (no photos)
+    private final PictureSlides pictures;
     private final boolean auroraOnly;   // the "Clock and aurora" style: the aurora even when there are photos
     private boolean decoding;
     private int generation, slides;
@@ -143,8 +144,10 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             if (!running) return;
             playing.start();   // the listener allowed after the screensaver started (a no-op once watching)
             data.refreshIfStale();
-            recs.refreshIfStale();
-            if (!auroraOnly) recs.prefetchAll();
+            if (pictures == null) {
+                recs.refreshIfStale();
+                if (!auroraOnly) recs.prefetchAll();
+            }
             dirty = true;
             chromeDirty = true;
             prepareNext();
@@ -152,15 +155,12 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         }
     };
 
-    DreamView(Context c) {
-        this(c, false);
-    }
-
-    DreamView(Context c, boolean auroraOnly) {
+    DreamView(Context c, String style) {
         super(c);
-        this.auroraOnly = auroraOnly;
+        auroraOnly = "aurora".equals(style);
+        pictures = "pictures".equals(style) ? new PictureSlides(c, handler, this::invalidate) : null;
         data = HomeData.get(c);
-        recs = Recs.get(c);
+        recs = pictures == null ? Recs.get(c) : null;
         playing = new NowPlaying.Watch(c, () -> {
             fitPlaying();
             onData();
@@ -169,11 +169,11 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         scene.setMotion(0.4f, 0.32f);
         scene.applyPalette();
         content.setUseCompositingLayer(true, null);
-        try {
+        if (pictures == null) try {
             glassShader = new RuntimeShader(Shaders.GLASS_TEXT);
             glassPaint.setShader(glassShader);
         } catch (RuntimeException | LinkageError e) {   // Android 9 to 12: no AGSL
-            AppLog.w("glass clock unavailable: " + e.getMessage());
+            AppLog.w("glass clock unavailable");
             glassShader = null;
         }
         black.setColor(0xFF000000);
@@ -188,13 +188,16 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         lastFrame = 0;
         failed.clear();
         asked.clear();
-        fallback = auroraOnly || recs.showcase().isEmpty();
+        fallback = pictures != null || auroraOnly || recs.showcase().isEmpty();
         data.addListener(this);
-        recs.addListener(this);
         data.refreshIfStale();
-        recs.refreshIfStale();
-        if (!auroraOnly) recs.prefetchAll();
-        prepareNext();
+        if (pictures != null) pictures.start();
+        else {
+            recs.addListener(this);
+            recs.refreshIfStale();
+            if (!auroraOnly) recs.prefetchAll();
+            prepareNext();
+        }
         handler.postDelayed(tick, 60_000);
         playing.start();
         Choreographer.getInstance().postFrameCallback(this);
@@ -210,7 +213,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         handler.removeCallbacks(tick);
         playing.stop();
         data.removeListener(this);
-        recs.removeListener(this);
+        if (pictures != null) pictures.stop();
+        else recs.removeListener(this);
         // The photos stay in GPU memory until the garbage collector runs: release them now (after the last frame).
         final java.util.Set<Bitmap> gone = new java.util.HashSet<>();
         for (Slide s : new Slide[] {current, incoming, prepared}) {
@@ -226,6 +230,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     }
 
     @Override protected void onDetachedFromWindow() {
+        if (pictures != null) stop();
         super.onDetachedFromWindow();
         worker.shutdownNow();
     }
@@ -245,6 +250,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
         h = height;
         k = w / 1920f;
         scene.setSize(w, h);
+        if (pictures != null) pictures.setSize(w, h);
         content.setPosition(0, 0, w, h);
         chrome.setPosition(0, 0, w, h);
         // Without photos (the clock over the aurora).
@@ -286,7 +292,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** Loads the next photo in the background (one at a time); once ready, it comes in at the right moment. */
     private void prepareNext() {
-        if (!running || decoding || prepared != null || auroraOnly) return;
+        if (!running || decoding || prepared != null || auroraOnly || pictures != null) return;
         List<Recs.Pick> list = recs.showcase();
         if (list.isEmpty()) return;
         Slide last = incoming != null ? incoming : current;
@@ -329,7 +335,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 images = Backdrop.photo(file, PW, PH, light);
                 images[0] = Backdrop.gpu(withScrims(images[0], light[0], light[1]));
             } catch (Exception | OutOfMemoryError e) {
-                AppLog.w("screensaver: photo for “" + chosen.title + "”: " + e.getMessage());
+                AppLog.w("screensaver: photo unavailable");
             }
             final Bitmap[] ready = images;
             handler.post(() -> {
@@ -403,7 +409,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     /** Photo position and scale now: zoom from 1 to 1.1 (or back) and a pan toward a corner, never showing an edge. */
     private void place(Slide s, long up, float[] out) {
-        float u = Ui.clamp((up - s.startedAt) / (float) (SHOW_MS + FADE_MS));
+        float u = Prefs.reduceMotion() ? 0 : Ui.clamp((up - s.startedAt) / (float) (SHOW_MS + FADE_MS));
         float f = s.zoomIn ? u : 1 - u;
         float z = 1 + ZOOM * f;
         float rx = w * (z - 1) / 2, ry = h * (z - 1) / 2;
@@ -450,6 +456,11 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             dirty = true;
             chromeDirty = true;
         }
+        if (pictures != null) {
+            if (pictures.draw(canvas, up)) drawCorner(canvas, 1);
+            else drawFallback(canvas, up, 1);
+            return;  // no TMDB caption, frosted bitmap, glass shader or pan/zoom
+        }
         if (running) advance(up);
         if (!glassFor.equals(clock)) buildGlass(clock);
 
@@ -469,15 +480,19 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             drawPhoto(canvas, incoming, placeB, e);
         }
 
+        drawCorner(canvas, first);
+        drawGlass(canvas, first, e);
+        drawCaptions(canvas, up);
+    }
+
+    private void drawCorner(Canvas canvas, float alpha) {
         if (chromeDirty) recordChrome();
-        chrome.setAlpha(first);
+        chrome.setAlpha(alpha);
         chrome.draw(canvas);
         if (playingCorner != null) {
             float x = RIGHT * k - playingCornerWidth - cornerCap * 0.6f - NowPlaying.barsWidth(cornerCap);
-            drawBars(canvas, x, cornerBase, cornerCap, cornerQuote.getColor(), first);
+            drawBars(canvas, x, cornerBase, cornerCap, cornerQuote.getColor(), alpha);
         }
-        drawGlass(canvas, first, e);
-        drawCaptions(canvas, up);
     }
 
     /** What an app is playing, cut to fit the corner and the bottom line: once per title, not while recording. */
@@ -500,11 +515,11 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
 
     private void drawBars(Canvas c, float x, float base, float cap, int color, float alpha) {
         barPaint.setColor(Ui.alpha(color, alpha));
-        NowPlaying.drawBars(c, x, base, cap, barPaint, true, barRect);
+        NowPlaying.drawBars(c, x, base, cap, barPaint, !Prefs.reduceMotion(), barRect);
     }
 
     private static float fadeIn(long elapsed, long duration) {
-        float t = Ui.clamp(elapsed / (float) duration);
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp(elapsed / (float) duration);
         return t * t * (3 - 2 * t);
     }
 
@@ -792,7 +807,8 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     /** The title whose caption is on screen, when it has an app on the TV; null for the clock and the aurora. */
     private Recs.Pick watchable() {
         if (!running || !okOn()) return null;
-        Slide s = incoming != null && SystemClock.uptimeMillis() - incoming.startedAt > 1300 ? incoming : current;
+        if (pictures != null) return null;
+        Slide s = incoming != null && (Prefs.reduceMotion() || SystemClock.uptimeMillis() - incoming.startedAt > 1300) ? incoming : current;
         return s == null || !hasApp(s.pick) ? null : s.pick;
     }
 
@@ -818,7 +834,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             return;
         }
         long t = up - incoming.startedAt;
-        float out = 1 - Ui.clamp(t / 500f);
+        float out = Prefs.reduceMotion() ? 0 : 1 - Ui.clamp(t / 500f);
         if (out > 0.004f) {
             current.caption.setAlpha(out);
             current.caption.setTranslationY(0);
@@ -835,7 +851,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
     // MARK: - Without photos: the big clock over the aurora
 
     private void drawFallback(Canvas canvas, long up, float alpha) {
-        float t = (up - startedAt) / 1000f;
+        float t = Prefs.reduceMotion() ? 0 : (up - startedAt) / 1000f;
         if (up - lastSky >= 100) {
             lastSky = up;
             scene.advance(timeOffset + t);

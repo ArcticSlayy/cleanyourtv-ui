@@ -37,7 +37,7 @@ final class Click {
             move = pool.load(wav(c, "click-move.wav", 1450f, 0.009f, 0.030f), 1);
             open = pool.load(wav(c, "click-open.wav", 880f, 0.022f, 0.090f), 1);
         } catch (IOException | RuntimeException e) {
-            AppLog.w("click sound unavailable: " + e.getMessage());
+            AppLog.w("click sound unavailable");
             release();
         }
     }

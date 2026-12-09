@@ -63,6 +63,8 @@ final class HomeApps {
     static final int APP_SETTINGS = 10;
     /** A screen of the TV maker's own, in the bottom drawer only where the TV has it: a projector's keystone (#57). */
     static final int DEVICE = 11;
+    /** Optional Sports shortcuts page, opened from the top row. */
+    static final int SPORTS = 12;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -78,9 +80,33 @@ final class HomeApps {
         float logoInk;      // fraction of the logo with ink (thin logos are drawn larger, with the same "weight")
         float logoScale = 1; // size tweak by eye (compact logos need more)
         boolean connected = true;
+        private int glowColor;
+
+        /**
+         * A vivid custom background wins, then a loaded custom logo, otherwise SHELF's package brand,
+         * then logo/tile artwork, then neutral. Items are replaced on reload: retain only the color.
+         * Called by FocusGlow only when enabled and focused, so OFF does no optional work.
+         */
+        int glowColor() {
+            if (glowColor == 0) {
+                int color = CustomTiles.color(pkg);
+                if (!GlowColor.colorful(color)) color = 0;
+                // Only shelf()'s successful custom load sets this key; configuration can outlive a failed load.
+                boolean customLogo = logo != null && ("custom:" + pkg).equals(key);
+                if (color == 0 && !customLogo) {
+                    String[] brand = known(pkg);
+                    if (brand != null) color = 0xFF000000 | Integer.parseInt(brand[3], 16);
+                }
+                if (color == 0) color = GlowColor.from(logo);
+                if (color == 0) color = GlowColor.from(tile);
+                glowColor = color == 0 ? GlowColor.NEUTRAL : color | 0xFF000000;
+            }
+            return glowColor;
+        }
 
         void setTile(Bitmap b) {
             tile = b;
+            glowColor = 0;
             // Made once here, never while drawing: a shader cached by bitmap would keep that bitmap alive.
             tileShader = b == null ? null : new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         }
@@ -238,12 +264,13 @@ final class HomeApps {
         return shortcut(kind, key, label, symbol);
     }
 
-    // MARK: - Round top buttons (Explore, HDMI Inputs, Settings, and the App Store once added)
+    // MARK: - Round top buttons (Explore, HDMI Inputs, Settings, optional Sports and App Store)
 
     static final String TOP_EXPLORE = "explore", TOP_INPUTS = "inputs", TOP_SETTINGS = "settings", TOP_STORE = "store";
-    /** Every round top button, in the default order: the App Store one comes last, and only once added. */
+    static final String TOP_SPORTS = "sports";
+    /** Every round top button, in the default order; Sports and App Store are optional. */
     static final List<String> TOP_ALL = Collections.unmodifiableList(
-            java.util.Arrays.asList(TOP_EXPLORE, TOP_INPUTS, TOP_SETTINGS, TOP_STORE));
+            java.util.Arrays.asList(TOP_EXPLORE, TOP_INPUTS, TOP_SETTINGS, TOP_SPORTS, TOP_STORE));
     static final int MAX_TOP = TOP_ALL.size();
 
     /** Every top button's key in the saved order (a hidden one keeps its slot); keys never saved go last. */
@@ -268,7 +295,10 @@ final class HomeApps {
                 case TOP_SETTINGS:
                     items.add(action(SETTINGS, key, Strings.get(R.string.settings_2), "settings"));
                     break;
-                default: {   // TOP_STORE
+                case TOP_SPORTS:
+                    if (Prefs.showSports()) items.add(action(SPORTS, key, Strings.get(R.string.sports_button), "live_tv"));
+                    break;
+                case TOP_STORE: {
                     String pkg = c == null || !Prefs.storeButton() ? null : storePackage(c);
                     if (pkg == null) break;   // off, or no store on this TV: the saved slot stays, no dead button
                     Item it = action(APP, key, Strings.get(R.string.app_store), "store");
@@ -613,7 +643,6 @@ final class HomeApps {
                 break;
             case INPUT:
                 intent = inputIntent(a, it);
-                RemoteKeys.rememberInput(a, it.inputId);   // the remote's "next input" goes on from here
                 break;
             case SETTINGS:
                 intent = new Intent().setComponent(new ComponentName(a, SettingsActivity.class));
@@ -630,6 +659,10 @@ final class HomeApps {
             case EXPLORE:
                 intent = new Intent().setComponent(new ComponentName(a, ExploreActivity.class));
                 break;
+            case SPORTS:
+                if (!Prefs.showSports()) return false;
+                intent = new Intent().setComponent(new ComponentName(a, SportsActivity.class));
+                break;
             case DEVICE:
                 // A fresh task: else Back walks through whatever the maker's settings app had open before
                 intent = it.intent == null ? null : new Intent(it.intent).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -641,10 +674,11 @@ final class HomeApps {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             a.startActivity(intent, ActivityOptions.makeScaleUpAnimation(from, x, y, Math.max(w, 1), Math.max(h, 1)).toBundle());
+            if (it.kind == INPUT) RemoteKeys.rememberInput(a, it.inputId);   // the remote's "next input" goes on from here
             if (it.kind == APP) Recent.note(a, it.pkg);   // the shelf's "Last opened first" (#63)
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            AppLog.w("couldn't open " + it.label + ": " + e.getMessage());
+            AppLog.w("app launch failed");
             return false;
         }
     }
@@ -866,7 +900,7 @@ final class HomeApps {
         try (FileOutputStream out = new FileOutputStream(logo != null ? file : none)) {
             if (logo != null) logo.compress(Bitmap.CompressFormat.PNG, 100, out);
         } catch (IOException e) {
-            AppLog.w("logo not saved: " + e.getMessage());
+            AppLog.w("logo not saved: write failed");
         }
     }
 

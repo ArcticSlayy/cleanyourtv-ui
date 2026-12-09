@@ -293,7 +293,7 @@ final class HomeData {
                 }
             });
         } catch (RuntimeException e) {
-            AppLog.w("weather: no network callback: " + e.getMessage());
+            AppLog.w("weather: no network callback");
         }
     }
 
@@ -315,7 +315,7 @@ final class HomeData {
                     notifyListeners();
                 } catch (Exception e) {
                     pricesFailedAt = System.currentTimeMillis();
-                    AppLog.w("prices: " + e.getMessage());
+                    AppLog.w("prices unavailable");
                 } finally {
                     fetchingPrices = false;
                 }
@@ -334,7 +334,7 @@ final class HomeData {
                     notifyListeners();
                 } catch (Exception e) {
                     weatherFailedAt = System.currentTimeMillis();
-                    AppLog.w("weather: " + e.getMessage());
+                    AppLog.w("weather unavailable");
                 } finally {
                     fetchingWeather = false;
                 }
@@ -464,8 +464,10 @@ final class HomeData {
      * Night at your location: from sunset to sunrise (like Apple's "Automatic" appearance: the light design darkens).
      * Uses the last weather fetched (it moves ~1 min a day); without data, 6:00 and 18:00.
      */
-    boolean isNight(long now) {
-        String theme = Prefs.theme();
+    boolean isNight(long now) { return isNight(now, Prefs.theme()); }
+
+    /** Local preview uses the same clock rule without changing persisted appearance. */
+    boolean isNight(long now, String theme) {
         if (theme.equals("dark")) return true;
         if (theme.equals("light")) return false;
         long t = Shaders.timeOfDay(now, 0);

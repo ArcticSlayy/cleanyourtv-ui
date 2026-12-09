@@ -8,6 +8,10 @@ CleanYourTV launcher works the same way (its `config.json` lies over `config.xml
 There are two ways to get it on a TV. Either way, debloat the TV first with
 [CleanYourTV's Quick start](https://github.com/Gathin23/cleanyourtv#quick-start) or keep it as it is: the home screen works on both.
 
+## Reduce motion
+
+Settings → Home Settings → Reduce motion is off by default, independent of Visual presets. On snaps Home and Settings focus to the selected state, skips Home transitions and reorder wiggle, and stops the built-in screensaver's fades, pan, zoom and sky motion. Turn it off to restore the launcher's normal animations.
+
 ## From the release APK
 
 You need ADB (Android's platform-tools) on a computer on the same Wi-Fi as the TV, and the TV with **Network debugging**
@@ -103,6 +107,12 @@ address, the app's own server: `https` only, never an address on your home netwo
 most, kept in memory and never on disk. A title without a picture shows its app's banner. Without the permission the
 home screen says how to give it.
 
+## Home wallpaper
+
+Push your own PNG with `launcher-ui/config.sh --file picture.png`, then choose it in Settings → Home Settings → Home wallpaper → Picture (up to 20 PNG names in alphabetical order). A pushed ordered list can also be specified below. The submenu offers dim, fit/fill, next picture and optional visit-based rotation; no storage permission, timer or network is needed.
+
+A valid enabled picture replaces the pick-following background, with white night typography and neutral smoked glass; cards still show their own artwork. Missing or invalid images and Off restore the normal background. Rotation is instant, with reduced motion or without it. The image is sampled to at most 1280×720 ARGB (about 3.5 MB) on Home open or display resize, not in draw; Home drops its bitmap reference on pause. No bundled images or cross-fade.
+
 ## config.json
 
 Each new file is applied once, the next time Home opens, as if those choices were made on the TV; what is changed on
@@ -122,12 +132,22 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `screensaver_ok` | `true` / `false` | OK on the screensaver opens the title on screen in its app (straight to the title when its link is known, else the app's home); any other key still wakes it, and the caption says so. Off by default: the screensaver then wakes on any key, shows no hint and looks up no links. Also Home Settings, OK on the screensaver opens the title. |
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
+| `focus_style` | `solid`, `glass` | Home Settings → Focus. `solid` (default) keeps the white focus; `glass` gives it a translucent white fill, a bright rim and white text/icons. Best with the dark theme. |
+| `drawing` | `auto`, `smooth`, `light` | Home Settings → Drawing. `auto` (default) uses light drawing before Android 12 or below 3 GiB of usable RAM. `smooth` uses hardware layers on Android 12+ even on low-RAM TVs (more memory, potentially smoother focus); older Android always uses light drawing. `light` saves memory by disabling hardware layers and caching the weather and quotes drawer cards. |
+| `wallpaper` | JSON boolean | Personal Home PNG background, off by default; also Home Settings → Home wallpaper. |
+| `wallpaper_pictures` | array of up to 20 PNG leaf names | Ordered selection delivered via `config.sh --file`; invalid or empty lists use the usual background. |
+| `wallpaper_dim` | 40, 60 or 80 | Black dim percentage, default 60. |
+| `wallpaper_fit` | `fill` or `fit` | Center crop (default) or letterbox. |
+| `wallpaper_rotate` | JSON boolean | Advance once between Home visits; off by default. |
+| `focus_glow` | `true` / `false` | Optional artwork-colored focus halo on the shelf, All Apps and picks. Off by default; also Home Settings → Focus glow. |
+| `show_sports` | JSON boolean | Offline Sports shortcuts, off by default; enable and open in Home Settings → Sports shortcuts. Each app owns its content. |
+| `sports_items` | array of up to 12 `{ "label", "action" }` objects | App package names or explicit connected passthrough `input:<id>` only. Labels up to 48 characters; duplicate actions rejected. Missing list uses built-in shortcuts; empty list stays empty. |
 | `top_of_screen` | `picks`, `continue` | The top of the home screen: TMDB's picks (default) or Continue Watching, which needs `READ_TV_LISTINGS` (see Continue Watching above). Also Home Settings → Top of the screen. |
 | `temperature` | `auto`, `C`, `F` | |
 | `clock` | `auto`, `24h`, `12h` | |
 | `power_on` | `tv`, `home`, `live` | Settings → Home Settings → At power-on. Only after the TV starts from off, never when it wakes from standby (a TV that starts in standby after a power cut acts when the screen first comes on). `tv` (default) changes nothing; `live` opens Live TV 10 s after Home comes up, unless a key is pressed first; `home` brings Home back when another app takes the screen within 5 s of Home first showing, before any key. |
 | `forecast` | `hours`, `days` | The weather card: the next 6 hours (default) or the next 5 days. Also Home Settings → Forecast. |
-| `screensaver` | `photos`, `aurora`, `google` | `google` is Google TV's own screensaver (a Google Photos album): it needs dreamx enabled and `adb shell pm grant io.cleanyourtv.ui android.permission.WRITE_SECURE_SETTINGS`, or only the choice is saved. |
+| `screensaver` | `photos` (default), `aurora`, `pictures`, `google` | `pictures` shows the private PNGs from `wallpaper_pictures` in order, full-screen with the clock, changing about every minute and resuming the last shown picture. It works even when Home wallpaper is off; unreadable pictures are skipped and an empty/unreadable list shows the aurora. Reduce motion disables the crossfade. OK wakes it without opening a title. `google` is Google TV's own screensaver (a Google Photos album): it needs dreamx enabled and `adb shell pm grant io.cleanyourtv.ui android.permission.WRITE_SECURE_SETTINGS`, or only the choice is saved. |
 | `weather` | `true` / `false` | The weather widget. |
 | `show_crypto` | `true` / `false` | The quotes widget (Binance). |
 | `status_icons` | `true` / `false` | Small icons next to the round buttons at the top: Wi-Fi or Ethernet, and a USB drive (or SD card) when one is mounted. Off by default. No Bluetooth icon: reading it needs the Bluetooth permission, which the app does not ask for. |
@@ -214,6 +234,14 @@ Settings → Home Settings → *Now Playing widget* hides or shows it. Hiding it
 (only `NOW_PLAYING=0` or `disallow_listener` do). The row says *Not allowed* until the permission is there, and stays
 so where the TV refuses it. On Android 11 to 12L the screensaver runs in its own process and picks up that switch
 the next time that process starts.
+
+## Remote help (read-only)
+
+Settings > Home Settings > **Remote help** reads whether Accessibility is on and the CleanYourTV helper is enrolled.
+Enrollment does not prove that the separate helper is running or handling buttons. Only **Accessibility settings**
+opens the platform settings; the dialog never enrolls a service or toggles settings. If that screen is unavailable,
+open the TV's Accessibility settings manually. Leaving Settings dismisses the snapshot; reopen to read it again.
+Check the helper if you want remapping, then test a physical app button on the remote.
 
 ## Sleep timer
 

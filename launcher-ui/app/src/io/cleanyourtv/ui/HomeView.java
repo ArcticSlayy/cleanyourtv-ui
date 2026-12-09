@@ -114,11 +114,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private final Activity activity;
     private final Scene scene = new Scene();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final HomeWallpaper wallpaper = new HomeWallpaper(handler, this::onWallpaperReady);
+    private boolean wallpaperGlass;
     private final HomeData data;
     private final Recs recs;
     private final NowPlaying.Watch playing;   // what an app plays, in the quotes' place (#67)
     private final Click click;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     /** The background follows the focused pick once it has been there this long (see bgFollow). */
     private static final long BG_FOLLOW_MS = 500;
     private final SharedPreferences ui;
@@ -288,6 +290,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final Paint shadowDeep = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shadows shadows = new Shadows();
+    private final FocusGlow focusGlow = new FocusGlow();
     private final Paint imageFill = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -450,7 +453,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 connectivity.registerDefaultNetworkCallback(statusNetwork, handler);
                 networkRegistered = true;
             } catch (RuntimeException e) {
-                AppLog.w("status icons: no network callback: " + e.getMessage());
+                AppLog.w("status icons: no network callback");
             }
         }
         if (!drivesRegistered) {
@@ -466,7 +469,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 else getContext().registerReceiver(drivesChanged, f);
                 drivesRegistered = true;
             } catch (RuntimeException e) {
-                AppLog.w("status icons: no drive receiver: " + e.getMessage());
+                AppLog.w("status icons: no drive receiver");
             }
         }
     }
@@ -518,7 +521,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             apps = (LauncherApps) a.getSystemService(Context.LAUNCHER_APPS_SERVICE);
             if (apps != null) apps.registerCallback(packages, handler);
         } catch (RuntimeException e) {   // some projectors (Rockchip rk3566 HY300) ship without the launcherapps service
-            AppLog.w("no app-change callback: " + e.getMessage());
+            AppLog.w("no app-change callback");
             apps = null;
         }
         launcherApps = apps;
@@ -531,11 +534,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         drawerLayer = new Layer(a, DRAWER);
         sheetLayer = new Layer(a, SHEET);
         toastLayer = new Layer(a, TOAST);
-        // Hardware layers on the GPU: only the one that changed is redrawn; moving, fading and scaling stay cheap.
-        // Not on Android 9 to 11: on older GPUs (a Mi Box 3's Mali-450) redrawing and compositing a big layer on every
-        // frame cost more than drawing straight to the screen (measured: focus on the picks 33 → 12 ms a frame, the
-        // drawer 19 → 17 ms).
-        for (View v : new View[] {heroLayer, status, platter, tiles, drawerLayer, sheetLayer}) v.setLayerType(Ui.LEGACY ? LAYER_TYPE_NONE : LAYER_TYPE_HARDWARE, null);
+        applyDrawingLayers();
         for (View v : new View[] {sky, heroLayer, status, platter, tiles, drawerLayer, sheetLayer, toastLayer}) {
             v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // TalkBack reads the items (Spoken)
             addView(v);
@@ -570,11 +569,30 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         setDrawerItems(drawerList(a));
     }
 
+    // Hardware layers on the GPU: only the one that changed is redrawn; moving, fading and scaling stay cheap.
+    // Not before Android 12: on older GPUs (a Mi Box 3's Mali-450) redrawing and compositing a big layer on every
+    // frame cost more than drawing straight to the screen. Auto also opts out on low-RAM TVs.
+    private void applyDrawingLayers() {
+        int type = Ui.LEGACY ? LAYER_TYPE_NONE : LAYER_TYPE_HARDWARE;
+        for (View v : new View[] {heroLayer, status, platter, tiles, drawerLayer, sheetLayer}) {
+            if (v.getLayerType() != type) {
+                v.setLayerType(type, null);
+                v.invalidate();
+            }
+        }
+        if (!Ui.LEGACY) {
+            weatherSnapshot.clear();
+            quotesSnapshot.clear();
+        }
+    }
+
     // MARK: - Lifecycle (called by HomeActivity)
 
     void resume() {
         if (running) return;
+        applyDrawingLayers();
         running = true;
+        openWallpaper();
         checkNight(false);
         long now = SystemClock.uptimeMillis();
         // Some remotes (Xiaomi's) send one Home press as a burst of 5 to 8, and each one pauses and resumes the home
@@ -618,6 +636,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     void pause() {
         if (!running) return;
         running = false;
+        wallpaper.close();
         handler.removeCallbacks(bgFollow);
         cancelReorder(true);
         handler.removeCallbacks(holdStart);
@@ -635,6 +654,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     void destroy() {
         pause();
+        wallpaper.destroy();
         watchArt.close();
         try {
             if (launcherApps != null) launcherApps.unregisterCallback(packages);
@@ -763,6 +783,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         k = w / 1920f;
         screen.set(0, 0, w, h);
         scene.setSize(w, h);
+        if (running) openWallpaper();
         makePaints();
         gridLabels = null;
         clockMinute = -1;
@@ -860,22 +881,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lastNanos = frameTimeNanos;
         long up = SystemClock.uptimeMillis();
 
+        boolean reduceMotion = Prefs.reduceMotion();
         settleWhileSliding();
-        boolean tilesMoving = step(tileFocus, dt);
+        boolean tilesMoving = step(tileFocus, dt, reduceMotion);
         boolean topReorderFrame = reorderTop && reorderAnim;   // a round button moving: the top redraws, not the shelf
         if (reorderAnim) {
-            boolean moving = stepReorder(dt, up);
+            boolean moving = stepReorder(dt, up, reduceMotion);
             if (!topReorderFrame) tilesMoving |= moving;
         }
-        boolean statusMoving = step(statusFocus, dt);
-        boolean heroMoving = heroFocus.step(dt);
-        boolean topMoving = step(topFocus, dt) | topReorderFrame, cardsMoving = step(cardFocus, dt);
+        boolean statusMoving = step(statusFocus, dt, reduceMotion);
+        boolean heroMoving = heroFocus.step(dt, reduceMotion);
+        boolean topMoving = step(topFocus, dt, reduceMotion) | topReorderFrame, cardsMoving = step(cardFocus, dt, reduceMotion);
         if (topMoving) status.invalidate();
-        heroMoving |= topMoving | cardsMoving | step(watchFocus, dt);
-        boolean drawerItemsMoving = step(drawerFocus, dt);
-        boolean gridMoving = step(gridFocus, dt) | scroll.step(dt);
-        boolean drawerMoving = drawer.step(dt);
-        boolean sheetMoving = sheet.step(dt);
+        heroMoving |= topMoving | cardsMoving | step(watchFocus, dt, reduceMotion);
+        boolean drawerItemsMoving = step(drawerFocus, dt, reduceMotion);
+        boolean gridMoving = step(gridFocus, dt, reduceMotion) | scroll.step(dt, reduceMotion);
+        boolean drawerMoving = drawer.step(dt, reduceMotion);
+        boolean sheetMoving = sheet.step(dt, reduceMotion);
         boolean toastFading = tickToast(up);
         boolean heroFading = tickHeroFade(up);
         boolean bgFading = tickBackgroundFade(up);
@@ -903,12 +925,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 heroLayer.invalidate();
             }
             if (!picksOn()) heroLayer.invalidate();
+            // The drawer cards also show minute-dependent rain and quote age, including their legacy snapshots.
+            if (drawerOpen && (Prefs.weather() || HomeData.quotesVisible())) drawerLayer.invalidate();
         }
 
-        // Busy: something is moving, or the sheet or the drawer is open.
+        // Visibility alone is not motion: a resting drawer/sheet uses the same 1 s clock tick as Home.
         boolean busy = tilesMoving || statusMoving || heroMoving || drawerItemsMoving || gridMoving || drawerMoving
-                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || sheetOpen || sheet.value > 0.001f
-                || drawerOpen || drawer.value > 0.001f || toast != null || !toasts.isEmpty();
+                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || toast != null || !toasts.isEmpty();
         idle = !busy;
         if (busy) Choreographer.getInstance().postFrameCallback(this);
         else Choreographer.getInstance().postFrameCallbackDelayed(this, 1000);
@@ -922,9 +945,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Choreographer.getInstance().postFrameCallback(this);
     }
 
-    private static boolean step(Spring[] springs, float dt) {
+    private static boolean step(Spring[] springs, float dt, boolean reduceMotion) {
         boolean moving = false;
-        for (Spring s : springs) moving |= s.step(dt);
+        for (Spring s : springs) moving |= s.step(dt, reduceMotion);
         return moving;
     }
 
@@ -994,7 +1017,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void updatePalette() {
         HomeData.Weather wx = data.weather;
-        Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
+        // Theme "dark": always the night sky, never the day's blue or the sunset's orange.
+        if ("dark".equals(Prefs.theme())) Shaders.dream(scene.palette);
+        else Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
         scene.applyPalette();
     }
 
@@ -1082,7 +1107,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      */
     private final Runnable bgFollow = new Runnable() {
         @Override public void run() {
-            if (!running || sheetOpen || drawerOpen || zone != Z_CARDS || cards.isEmpty()) return;
+            if (!running || wallpaper.active() || sheetOpen || drawerOpen || zone != Z_CARDS || cards.isEmpty()) return;
             Backdrop b = recs.backdrop(cards.get(Math.min(cardIndex, cards.size() - 1)));
             // Not built yet (updateCards shows it when it is), or already there: nothing to fade, no frame to draw
             if (b == null || b == bgTo) return;
@@ -1093,7 +1118,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Swaps the background with a cross-fade (from one image to another, from the gradient to an image, or back). */
     private void showBackdrop(Backdrop b) {
-        if (b == bgTo) return;
+        if (wallpaper.active() || b == bgTo) return;
         long up = SystemClock.uptimeMillis();
         // In the middle of another swap, start from whichever is more visible.
         if (bgFadeAt == 0 || fadeEase(bgFadeAt, up) >= 0.5f) bgFrom = bgTo;
@@ -1126,7 +1151,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** No photo: the glass reads the background's own gray (not Scene's default aurora, which isn't on screen). */
     private void neutralGlass() {
-        int color = blend(0xFFEBEBF0, 0xFF141416, night);
+        int color = blend(0xFFEBEBF0, 0xFF141416, dark());
         java.util.Arrays.fill(neutralFrostPx, color);
         scene.setFrost(neutralFrostPx);
         if (Backdrop.GLASS) {
@@ -1153,7 +1178,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean want = data.isNight(System.currentTimeMillis());
         if (want == nightTarget) return;
         nightTarget = want;
-        if (animate && running) {
+        if (animate && running && !wallpaper.active()) {
             nightFrom = night;
             nightAt = SystemClock.uptimeMillis();
         } else {
@@ -1166,7 +1191,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Advances the day ⇄ night transition; true while it runs. */
     private boolean tickNight(long up) {
         if (nightAt == 0) return false;
-        float t = Ui.clamp((up - nightAt) / NIGHT_MS), to = nightTarget ? 1 : 0;
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp((up - nightAt) / NIGHT_MS), to = nightTarget ? 1 : 0;
         night = nightFrom + (to - nightFrom) * t * t * (3 - 2 * t);
         if (t >= 1) {
             night = to;
@@ -1178,6 +1203,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Redraws for the current night value (the glass now reads the lightened, blended or darkened photo). */
     private void nightChanged() {
+        if (wallpaper.active()) { sky.invalidate(); return; }
         if (bgFadeAt == 0 && bgTo != null && bgTo.frost != null) {
             scene.setFrost(frostOf(bgTo));
             if (bgTo.lightGlass == null) {
@@ -1202,7 +1228,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** How dark it is: 0 = day, 1 = night (in between during the transition). */
     private float dark() {
-        return night;
+        return wallpaper.active() ? 1 : night;
     }
 
     /** The day color or the night color, depending on the night value (blended during the transition). */
@@ -1268,7 +1294,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private static float fadeEase(long start, long up, float duration) {
-        float t = Ui.clamp((up - start) / duration);
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp((up - start) / duration);
         return t * t * (3 - 2 * t);
     }
 
@@ -1281,7 +1307,31 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     // MARK: - Background
 
+    private void openWallpaper() {
+        wallpaper.open(getContext(), w, h);
+        syncWallpaperGlass();
+    }
+
+    private void onWallpaperReady() {
+        if (!running) return;
+        syncWallpaperGlass();
+        if (wallpaper.active()) handler.removeCallbacks(bgFollow);
+        invalidateAll();
+    }
+
+    private void syncWallpaperGlass() {
+        if (wallpaper.active() || wallpaperGlass) {
+            // Personal image owns the sky; glass uses a neutral dark tint, never the hidden pick.
+            bgFrom = bgTo = null;
+            bgFadeAt = 0;
+            neutralGlass();
+        }
+        wallpaperGlass = wallpaper.active();
+        if (wallpaperGlass) { nightAt = 0; night = nightTarget ? 1 : 0; }
+    }
+
     private void drawSky(Canvas c) {
+        if (wallpaper.draw(c, Ui.clamp(drawer.value), nightTarget)) return;
         drawLightSky(c);
     }
 
@@ -1563,7 +1613,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float cap = clock ? playingClockCap : playingTabCap, gap = cap * 0.6f;
             float base = clock ? L_QUOTES_BASE * k : (L_TABBAR_TOP + L_TABBAR_H / 2) * k + cap / 2;
             float x = clock ? MARGIN * k : right - playingTabWidth - gap - NowPlaying.barsWidth(cap);
-            NowPlaying.drawBars(c, x, base, cap, text, SystemClock.uptimeMillis() < barsUntil, barRect);
+            NowPlaying.drawBars(c, x, base, cap, text, !Prefs.reduceMotion() && SystemClock.uptimeMillis() < barsUntil, barRect);
             c.drawText(line, x + NowPlaying.barsWidth(cap) + gap, base, text);
             text.setColor(textColor);
             return;
@@ -1652,6 +1702,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tmp.offset(0, (4 + 14 * f + 6 * l) * k);
         shadowDeep.setColor(Ui.alpha(0xFF000000, tone(0.14f, 0.3f) + tone(0.18f, 0.3f) * fc + 0.14f * Ui.clamp(l)));
         shadows.draw(c, tmp, r0, DEEP_BLUR * k, shadowDeep);
+        tmp.set(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        focusGlow.draw(c, tmp, r0, f, k, it);
         c.restore();
         int[] style = it.key != null && it.key.startsWith("custom:") ? CustomTiles.style(it.key.substring(7)) : TILE_STYLE.get(it.key);
         if (it.logo != null && style != null) {
@@ -1907,7 +1959,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.drawText(title, x, base, rowTitle);
     }
 
-    /** Square drawer button: symbol and name; an input with no device is dimmed. Focused: white, with dark text. */
+    /** Square drawer button: symbol and name; an input with no device is dimmed. Focused: the selected focus style. */
     private void drawDrawerTile(Canvas c, int i) {
         HomeApps.Item it = drawerItems.get(i);
         float f = Ui.clamp(drawerFocus[i].value), s = 1 + 0.07f * f;
@@ -1921,14 +1973,12 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             shadow.setColor(Ui.alpha(0xFF000000, 0.45f * f));
             shadows.draw(c, tmp, r, SHADOW_BLUR * k, shadow);
         }
-        if (f < 0.99f) drawerGlass(c, cell, r, 0.7f, 0x14000000, 6 * k);
+        if (f < 0.99f || Prefs.glassFocus) drawerGlass(c, cell, r, 0.7f, 0x14000000, 6 * k);
         if (f > 0.01f) {
-            fill.setShader(null);
-            fill.setColor(Ui.alpha(WHITE, f));
-            c.drawRoundRect(cell, r, r, fill);
+            Ui.drawFocus(getContext(), c, cell, r, fill, WHITE, f);
         }
         boolean off = it.kind == HomeApps.INPUT && !it.connected;
-        int ink = blend(tone(off ? 0xFF8E8E93 : L_INK, off ? 0x6BFFFFFF : 0xF2FFFFFF), INK, f);
+        int ink = blend(tone(off ? 0xFF8E8E93 : L_INK, off ? 0x6BFFFFFF : 0xF2FFFFFF), Ui.focusText(INK), f);
         Symbols.draw(getContext(), c, it.symbol, cx, cell.top + cell.height() * 0.4f, 34 * k * s, ink);
         drawerLabel.setColor(ink);
         drawerLabel.setTextSize(23 * k * s);
@@ -2068,12 +2118,14 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     /**
-     * Android 9 to 11: a drawer card's content (its text and symbols, not its glass) kept as a bitmap. The drawer is
+     * Light drawing path: a drawer card's content (its text and symbols, not its glass) kept as a bitmap. The drawer is
      * redrawn on every frame of its focus animation, and laying that text out again took ~15 ms a frame on a Mi Box 3.
      */
     private static final class Snapshot {
         private Bitmap bitmap;
         private String key = "";
+
+        void clear() { bitmap = null; key = ""; }
 
         void draw(Canvas c, RectF r, String key, Consumer<Canvas> content) {
             int left = Math.round(r.left), top = Math.round(r.top);
@@ -2152,7 +2204,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean topChanged = aim(topFocus, !sheetOpen && zone == Z_TOP ? topIndex : -1, snap);
         heroChanged |= aim(cardFocus, !sheetOpen && zone == Z_CARDS ? cardIndex : -1, snap) | topChanged;
         handler.removeCallbacks(bgFollow);
-        if (!sheetOpen && zone == Z_CARDS && !cards.isEmpty()) handler.postDelayed(bgFollow, BG_FOLLOW_MS);
+        if (!wallpaper.active() && !sheetOpen && zone == Z_CARDS && !cards.isEmpty()) handler.postDelayed(bgFollow, BG_FOLLOW_MS);
         heroChanged |= aim(watchFocus, !sheetOpen && zone == Z_WATCH ? watchIndex : -1, snap);
         statusChanged |= topChanged;
         tilesDirty |= snap || tilesChanged;
@@ -2197,6 +2249,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void closeSheet() {
+        wake();   // also the remote's Apps key, outside onKey()
         sheetOpen = false;
         sheet.target = 0;
         retarget(false);
@@ -2278,6 +2331,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tmp.offset(0, 16 * k * f);
             shadow.setColor(Ui.alpha(0xFF000000, 0.55f * fc));
             shadows.draw(c, tmp, r, SHADOW_BLUR * k, shadow);
+            focusGlow.draw(c, cell, r, fc, k, it);
         }
         if (it.tile != null) roundImage(c, it.tile, it.tileShader, cell, r);
         if (f > 0.01f) {
@@ -2342,7 +2396,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void drawToast(Canvas c) {
         if (toast == null) return;
         float age = (SystemClock.uptimeMillis() - toastAt) / 1000f;
-        float a = Math.min(Ui.clamp(age / 0.3f), Ui.clamp((TOAST_MS / 1000f - age) / 0.4f));
+        float a = Prefs.reduceMotion() ? 1 : Math.min(Ui.clamp(age / 0.3f), Ui.clamp((TOAST_MS / 1000f - age) / 0.4f));
         if (a <= 0) return;
         float padX = 28 * k, padY = 18 * k, icon = 26 * k, iconW = Symbols.width(getContext(), "bell", icon);
         float tw = toast.getWidth() + iconW + 16 * k, th = toast.getHeight();
@@ -2397,6 +2451,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             final List<HomeApps.Item> o = apps ? HomeApps.others(c) : null;
             final List<HomeApps.Item> top = apps ? HomeApps.topButtons(c) : null;   // the App Store button, order, language
             handler.post(() -> {
+                wake();   // input/status changes may arrive while the drawer is resting
                 // A top button moved (or moving) since this read began: its order stays, and the next reload reads again.
                 if (top != null && (reordering || orderAtLoad != orderRevision)) appsStale = true;
                 else if (top != null) setLightButtons(top);
@@ -3194,10 +3249,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
     /** One frame of the move: the slides, the lift and the wiggle. Returns true while any of them moves. */
-    private boolean stepReorder(float dt, long up) {
-        boolean moving = step(tileSlide, dt) | step(topSlide, dt) | moveLift.step(dt);
+    private boolean stepReorder(float dt, long up, boolean reduceMotion) {
+        boolean moving = step(tileSlide, dt, reduceMotion) | step(topSlide, dt, reduceMotion) | moveLift.step(dt, reduceMotion);
         if (reordering || moveLift.value > 0.001f) {
-            wiggle = WIGGLE_DEG * (float) Math.sin((up - reorderAt) * (2 * Math.PI / WIGGLE_MS));
+            wiggle = reduceMotion ? 0 : WIGGLE_DEG * (float) Math.sin((up - reorderAt) * (2 * Math.PI / WIGGLE_MS));
             moving = true;
         } else {
             wiggle = 0;
@@ -3661,7 +3716,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float helloX = Ui.he ? CONTENT_R * k - lTitle.measureText(hello) : MARGIN * k - Ui.leftBearing(lTitle, hello);
         c.drawText(hello, helloX, L_TITLE_BASE * k, lTitle);
         // Text tabs (the selected one in bold, in the main text color); with focus on the tabs, the selected one gets
-        // the white pill with a shadow and grows a little (the tvOS focus).
+        // the focus pill with a shadow and grows a little (the tvOS focus).
         float focus = Ui.clamp(topFocus[tab].value);
         for (int i = 0; i < 3; i++) {
             RectF r = topRects[i];
@@ -3676,12 +3731,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     shadow.setColor(Ui.alpha(0xFF000000, tone(0.22f, 0.4f) * focus));
                     shadows.draw(c, tmp, rr, SHADOW_BLUR * k, shadow);
                 }
-                fill.setShader(null);
-                fill.setColor(Ui.alpha(0xFFFFFFFF, focus));
-                c.drawRoundRect(cell, rr, rr, fill);
+                Ui.drawFocus(getContext(), c, cell, rr, fill, 0xFFFFFFFF, focus);
             }
             Paint p = i == tab ? lTabOn : lTab;
-            if (i == tab) lTabOn.setColor(blend(tone(L_INK, WHITE), L_INK, focus));   // always dark on the white pill
+            if (i == tab) lTabOn.setColor(blend(tone(L_INK, WHITE), Ui.focusText(L_INK), focus));
             c.drawText(Strings.get(TABS[i]), r.centerX() - p.measureText(Strings.get(TABS[i])) / 2, r.centerY() + Ui.halfCap(p), p);
         }
         int top = -1;
@@ -3865,6 +3918,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void drawLightCard(Canvas c, int i) {
         RectF base = cardRects[i];
         Recs.Pick p = i < cards.size() ? cards.get(i) : null;
+        Backdrop b = p == null ? null : recs.backdrop(p);
         float v = cardFocus[i].value, f = Ui.clamp(v), s = 1 + 0.05f * v;
         float bw = base.width(), bh = base.height(), r0 = 18 * k;
         float cx = base.centerX(), cy = base.centerY() - 6 * k * v;
@@ -3877,8 +3931,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         tmp.offset(0, (10 + 14 * f) * k);
         shadowDeep.setColor(Ui.alpha(0xFF000000, tone(0.14f, 0.32f) + tone(0.2f, 0.28f) * f));
         shadows.draw(c, tmp, r0, DEEP_BLUR * k, shadowDeep);
+        tmp.set(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        focusGlow.draw(c, tmp, r0, f, k, b);
         c.restore();
-        Backdrop b = p == null ? null : recs.backdrop(p);
         Bitmap img = b == null ? null : (i == 0 ? b.wide : b.tall);
         if (img != null) {
             roundImage(c, img, i == 0 ? b.wideShader : b.tallShader, cell, r);
@@ -3928,7 +3983,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /**
      * Explore, HDMI Inputs, Settings (and the App Store once added), in the saved order: icon-only glass circles (light
-     * by day, smoked at night); the focused one turns white with a dark icon (the tvOS focus) and its name appears below
+     * by day, smoked at night); the focused one gets the selected focus style and its name appears below
      * it. Moving one, it is lifted and wiggles, drawn last so it passes over the neighbors sliding to their new places.
      */
     private void drawLightButtons(Canvas c) {
@@ -3959,12 +4014,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             scene.liquid(c, cell, rad, tone(0xFFFFFFFF, SMOKE), tone(0.55f, 0.5f), tone(0.02f, 0.01f), 12 * k, 8 * k,
                     tone(0.6f, 0.45f), 1 - f);
             if (f > 0.01f) {
-                fill.setShader(null);
-                fill.setColor(Ui.alpha(0xFFFFFFFF, f));
-                c.drawCircle(cell.centerX(), cell.centerY(), rad, fill);
+                Ui.drawFocus(getContext(), c, cell, rad, fill, 0xFFFFFFFF, f);
             }
             Symbols.draw(getContext(), c, lightButtons.get(i).symbol, cell.centerX(), cell.centerY(), 27 * k * s,
-                    blend(tone(L_INK, 0xEBFFFFFF), L_INK, f));
+                    blend(tone(L_INK, 0xEBFFFFFF), Ui.focusText(L_INK), f));
             if (f > 0.01f) {
                 String label = lightButtons.get(i).label;
                 float half = lTip.measureText(label) / 2;

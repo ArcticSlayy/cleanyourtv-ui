@@ -84,7 +84,28 @@ class LiveButton(unittest.TestCase):
         live = live[:live.index("\n            }\n")]
         self.assertLess(live.index("HomeApps.liveButtonInput(c)"), live.index("HomeApps.liveTv(c)"))
         self.assertIn("if (box == null) return HomeApps.liveTv(c);", live)
-        self.assertIn("rememberInput(c, box.inputId)", keys)
+        self.assertIn("inputId[0] = box.inputId;", live)
+        self.assertIn("return HomeApps.inputIntent(c, box);", live)
+
+    def test_record_input_only_after_start_activity(self):
+        keys = read("RemoteKeys.java")
+        run = method(keys, "    static void run(Context c, String action) {")
+        self.assertLess(run.index("if (intent == null) return;"), run.index("c.startActivity("))
+        self.assertLess(run.index("c.startActivity("), run.index("rememberInput(c, inputId[0])"))
+        self.assertLess(run.index("rememberInput(c, inputId[0])"), run.index("catch (ActivityNotFoundException"))
+        self.assertIn("if (inputId[0] != null) rememberInput(c, inputId[0]);", run)
+        self.assertEqual(keys.count("rememberInput(c,"), 1)
+        resolve = method(keys, "    private static Intent intent(Context c, String action, String[] inputId) {")
+        self.assertIn("inputId[0] = next.inputId;", resolve)
+        self.assertIn('inputId[0] = action.substring("input:".length());', resolve)
+        self.assertNotIn("rememberInput", resolve)
+
+    def test_home_input_is_recorded_only_after_start_activity(self):
+        opened = method(read("HomeApps.java"), "    static boolean open(Activity a, Item it,")
+        record = "if (it.kind == INPUT) RemoteKeys.rememberInput(a, it.inputId);"
+        self.assertEqual(opened.count("rememberInput"), 1)
+        self.assertLess(opened.index("a.startActivity("), opened.index(record))
+        self.assertLess(opened.index(record), opened.index("catch (ActivityNotFoundException"))
 
     def test_choice_only_while_the_tv_lists_the_input(self):
         box = method(read("HomeApps.java"), "    static Item liveButtonInput(Context c) {")

@@ -105,7 +105,7 @@ final class TitleMenu {
                 int v = value;
                 MAIN.post(() -> done.accept(v));
             } catch (Exception e) {
-                MAIN.post(() -> Toast.makeText(a, Strings.get(R.string.couldnt_save_the_rating_prefix) + e.getMessage(), Toast.LENGTH_LONG).show());
+                MAIN.post(() -> Toast.makeText(a, Strings.get(R.string.couldnt_save_the_rating_prefix) + Strings.error(e), Toast.LENGTH_LONG).show());
             }
         }, "title-rate").start());
     }
@@ -117,7 +117,7 @@ final class TitleMenu {
                 List<String[]> lists = Tmdb.lists(a);
                 MAIN.post(() -> { if (!a.isFinishing()) pickList(a, movie, lists); });
             } catch (Exception e) {
-                MAIN.post(() -> Toast.makeText(a, e.getMessage(), Toast.LENGTH_LONG).show());
+                MAIN.post(() -> Toast.makeText(a, Strings.get(R.string.couldnt_load_prefix) + Strings.error(e), Toast.LENGTH_LONG).show());
             }
         }, "title-lists").start();
     }
@@ -157,7 +157,7 @@ final class TitleMenu {
                 task.run();
                 MAIN.post(() -> changed(a, done, true));
             } catch (Exception e) {
-                MAIN.post(() -> Toast.makeText(a, failure + e.getMessage(), Toast.LENGTH_LONG).show());
+                MAIN.post(() -> Toast.makeText(a, failure + Strings.error(e), Toast.LENGTH_LONG).show());
             }
         }, "title-action").start();
     }

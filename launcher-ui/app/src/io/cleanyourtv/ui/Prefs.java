@@ -27,7 +27,10 @@ final class Prefs {
 
     static void init(Context c) {
         app = c.getApplicationContext();
+        motionVersion = -1;
         Ui.applyLanguage(app);   // the language picked on the TV, now that it can be read
+        Ui.applyDrawing();
+        glassFocus = "glass".equals(focusStyle());
         fixDreamComponent();
     }
 
@@ -73,6 +76,104 @@ final class Prefs {
 
     static void setTheme(String v) { put("theme", v); }
 
+    // Cached for the drawing loops; refreshed on init, reload and a valid change.
+    static volatile boolean glassFocus;
+
+    static boolean validFocusStyle(String v) { return "solid".equals(v) || "glass".equals(v); }
+
+    static String focusStyle() {
+        String v = sp().getString("focusStyle", "solid");
+        return validFocusStyle(v) ? v : "solid";
+    }
+
+    static void setFocusStyle(String v) {
+        if (!validFocusStyle(v)) return;
+        put("focusStyle", v);
+        glassFocus = "glass".equals(v);
+    }
+
+    /** "auto" keeps the device rule, "smooth" uses hardware layers on Android 12+, "light" saves RAM. */
+    static final String[] DRAWINGS = {"auto", "smooth", "light"};
+
+    static boolean validDrawing(String v) { return java.util.Arrays.asList(DRAWINGS).contains(v); }
+
+    static String drawing() {
+        String v = sp().getString("drawing", "auto");
+        return validDrawing(v) ? v : "auto";
+    }
+
+    static void setDrawing(String v) {
+        if (!validDrawing(v)) return;
+        put("drawing", v);
+        Ui.applyDrawing();
+    }
+
+    // Read once per settings version, not once per spring or fade in the drawing loops.
+    private static int motionVersion = -1;
+    private static boolean motionReduced;
+
+    static boolean reduceMotion() {
+        if (app == null) return false;
+        int current = version;
+        if (motionVersion != current) {
+            motionReduced = sp().getBoolean("reduceMotion", false);
+            motionVersion = current;
+        }
+        return motionReduced;
+    }
+
+    static void setReduceMotion(boolean on) { put("reduceMotion", on); }
+
+    static boolean wallpaper() { return sp().getBoolean("wallpaper", false); }
+    static void setWallpaper(boolean on) { put("wallpaper", on); }
+    static boolean wallpaperRotate() { return sp().getBoolean("wallpaperRotate", false); }
+    static void setWallpaperRotate(boolean on) { put("wallpaperRotate", on); }
+    /** Pictures in the wallpaper list; only the current one is ever decoded, the rest are just files. */
+    static final int WALLPAPER_MAX = 20;
+    static boolean wallpaperName(String name) { return name != null && name.matches("[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\\.(png|PNG)"); }
+    static String wallpaperPictures() {
+        String value = sp().getString("wallpaperPictures", "");
+        String[] names = value.split(",", -1);
+        if (value.isEmpty() || names.length > WALLPAPER_MAX) return "";
+        for (String name : names) if (!wallpaperName(name)) return "";
+        return value;
+    }
+    static void setWallpaperPictures(String names) { put("wallpaperPictures", names); }
+    static int wallpaperIndex() { return Math.max(0, Math.min(WALLPAPER_MAX - 1, sp().getInt("wallpaperIndex", 0))); }
+    // Rotation is visit state, not a settings change (HomeActivity otherwise recreates on every visit).
+    static void advanceWallpaperIndex(int index) { sp().edit().putInt("wallpaperIndex", Math.max(0, Math.min(WALLPAPER_MAX - 1, index))).apply(); }
+    static void setWallpaperIndex(int index) { advanceWallpaperIndex(index); version++; }
+    // Separate from settings: the dream can run in another process on Android 11–12L.
+    @SuppressWarnings("deprecation")
+    private static SharedPreferences dreamPictures() {
+        return app.getSharedPreferences("dreamPictures", Context.MODE_MULTI_PROCESS);
+    }
+    static int dreamPictureIndex(String list) {
+        SharedPreferences p = dreamPictures();
+        return list.equals(p.getString("list", "")) ? Math.max(0, Math.min(WALLPAPER_MAX - 1, p.getInt("index", 0))) : 0;
+    }
+    static void rememberDreamPicture(String list, int index) {
+        dreamPictures().edit().putString("list", list).putInt("index", index).apply();
+    }
+
+    static int wallpaperDim() { int n = sp().getInt("wallpaperDim", 60); return n == 40 || n == 80 ? n : 60; }
+    static void setWallpaperDim(int dim) { sp().edit().putInt("wallpaperDim", dim).apply(); version++; }
+    static String wallpaperFit() { return "fit".equals(sp().getString("wallpaperFit", "fill")) ? "fit" : "fill"; }
+    static void setWallpaperFit(String fit) { put("wallpaperFit", fit); }
+
+    /** Optional focus halo; off by default so existing TVs keep the same rendering. */
+    static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
+    static void setFocusGlow(boolean on) { put("focusGlow", on); }
+
+    /** Optional offline shortcut page. */
+    static boolean showSports() { return sp().getBoolean("showSports", false); }
+    static void setShowSports(boolean on) { put("showSports", on); }
+
+    static boolean stremioButton() { return sp().getBoolean("stremioButton", false); }
+    static void setStremioButton(boolean on) { put("stremioButton", on); }
+    static String sportsItems() { return sp().getString("sportsItems", null); }
+    static void setSportsItems(String json) { put("sportsItems", json); }
+
     static final String TOP_PICKS = "picks", TOP_CONTINUE = "continue";
 
     /**
@@ -88,12 +189,12 @@ final class Prefs {
     static boolean continueWatching() { return TOP_CONTINUE.equals(topOfScreen()); }
 
     /**
-     * The screensaver: "photos" (the picks, as before), "aurora" (the clock over the sky, without photos) or "google"
+     * The screensaver: "photos" (the picks, as before), "aurora" (clock over the sky), "pictures" (personal PNGs), or "google"
      * (Google TV's own screensaver, which can show a Google Photos album).
      */
     static String screensaverStyle() {
         String v = sp().getString("screensaver", "photos");
-        return "aurora".equals(v) || "google".equals(v) ? v : "photos";
+        return "aurora".equals(v) || "pictures".equals(v) || "google".equals(v) ? v : "photos";
     }
 
     static final String GOOGLE_SCREENSAVER = "com.google.android.apps.tv.dreamx/.service.Backdrop";
@@ -127,7 +228,7 @@ final class Prefs {
         try {
             android.provider.Settings.Secure.putString(cr, "screensaver_components", google ? GOOGLE_SCREENSAVER : own);
         } catch (SecurityException e) {
-            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS: " + e.getMessage());
+            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS");
         }
     }
 
@@ -150,7 +251,7 @@ final class Prefs {
             if (!now.equals(pkg + "/.Screensaver") && !now.equals(pkg + "/.ScreensaverAlone")) return;
             android.provider.Settings.Secure.putString(cr, "screensaver_components", own);
         } catch (SecurityException e) {
-            AppLog.w("screensaver not moved, no WRITE_SECURE_SETTINGS: " + e.getMessage());
+            AppLog.w("screensaver not moved, no WRITE_SECURE_SETTINGS");
         }
     }
 
@@ -170,7 +271,10 @@ final class Prefs {
     static void reload() {
         if (app == null) return;
         app.getSharedPreferences("settings", Context.MODE_MULTI_PROCESS);
+        motionVersion = -1;   // the other process has its own version counter
         Ui.applyLanguage(app);
+        Ui.applyDrawing();
+        glassFocus = "glass".equals(focusStyle());
     }
 
     // MARK: - At power-on

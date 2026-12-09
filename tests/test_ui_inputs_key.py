@@ -51,7 +51,7 @@ class InputsKeyTest(unittest.TestCase):
 
     def test_action_prefers_the_panel_then_home(self):
         self.assertIn('static final String INPUTS = "inputs";', self.keys)
-        intent = method(self.keys, "    static Intent intent(Context c, String action) {")
+        intent = method(self.keys, "    private static Intent intent(Context c, String action, String[] inputId) {")
         case = intent[intent.index("case INPUTS:"):]
         self.assertLess(case.index("if (inputsAnswered(c)) return new Intent(VIEW_INPUTS);"),
                         case.index('.putExtra("open", "inputs")'))

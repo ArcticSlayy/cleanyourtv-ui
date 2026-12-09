@@ -32,6 +32,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -48,7 +49,71 @@ import java.util.concurrent.Executors;
  */
 public class SettingsActivity extends Activity {
     private SettingsView view;
+    private AlertDialog remoteHelp, wallpaperDialog, sportsDialog;
+    private VisualPresets visualPresets;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
+
+    private void showSports() {
+        if (sportsDialog != null) sportsDialog.dismiss();
+        boolean enabled = Prefs.showSports();
+        String toggle = Strings.get(R.string.sports_title) + ", " + SettingsView.onOff(enabled);
+        String[] rows = enabled ? new String[] {toggle, Strings.get(R.string.sports_open)} : new String[] {toggle};
+        sportsDialog = new AlertDialog.Builder(this).setTitle(Strings.get(R.string.sports_title))
+                .setItems(rows, (d, which) -> {
+                    if (which == 0) {
+                        Prefs.setShowSports(!Prefs.showSports());
+                        view.invalidate();
+                        showSports();
+                    } else if (Prefs.showSports()) {
+                        try {
+                            startActivity(new Intent(this, SportsActivity.class));
+                        } catch (RuntimeException e) {
+                            AppLog.w("sports page unavailable");
+                            Toast.makeText(this, Strings.get(R.string.sports_unavailable), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }).setNegativeButton(Strings.get(R.string.close), null).show();
+    }
+
+    private void showWallpaper() {
+        if (wallpaperDialog != null) wallpaperDialog.dismiss();
+        String title = Strings.get(R.string.home_wallpaper);
+        String[] pictures = Prefs.wallpaperPictures().split(",");
+        String picture = pictures[Prefs.wallpaperIndex() % pictures.length];
+        String[] rows = {
+                title + ", " + SettingsView.onOff(Prefs.wallpaper()),
+                Strings.get(R.string.wallpaper_picture) + ", " + (picture.isEmpty() ? "—" : picture),
+                Strings.get(R.string.wallpaper_dim) + ", " + Prefs.wallpaperDim() + "%",
+                Strings.get(R.string.wallpaper_scaling) + ", " + Strings.get("fit".equals(Prefs.wallpaperFit()) ? R.string.wallpaper_fit : R.string.wallpaper_fill),
+                Strings.get(R.string.wallpaper_next),
+                Strings.get(R.string.wallpaper_rotate) + ", " + SettingsView.onOff(Prefs.wallpaperRotate())};
+        wallpaperDialog = new AlertDialog.Builder(this).setTitle(title).setItems(rows, (dialog, which) -> {
+            if (which == 1) {
+                File[] files = TvConfig.dir(this).listFiles(f -> f.isFile() && Prefs.wallpaperName(f.getName()));
+                List<String> names = new ArrayList<>();
+                if (files != null) for (File f : files) names.add(f.getName());
+                Collections.sort(names);
+                List<String> available = names.subList(0, Math.min(Prefs.WALLPAPER_MAX, names.size()));
+                AlertDialog.Builder picker = new AlertDialog.Builder(this).setTitle(Strings.get(R.string.wallpaper_picture))
+                        .setNegativeButton(Strings.get(R.string.back), (p, at) -> showWallpaper());
+                if (available.isEmpty()) picker.setMessage(Strings.get(R.string.wallpaper_empty));
+                else picker.setItems(available.toArray(new String[0]), (p, at) -> {
+                    Prefs.setWallpaperPictures(String.join(",", available));
+                    Prefs.setWallpaperIndex(at);
+                    showWallpaper();
+                });
+                wallpaperDialog = picker.show();
+                return;
+            }
+            if (which == 0) Prefs.setWallpaper(!Prefs.wallpaper());
+            else if (which == 2) Prefs.setWallpaperDim(Prefs.wallpaperDim() == 80 ? 40 : Prefs.wallpaperDim() + 20);
+            else if (which == 3) Prefs.setWallpaperFit("fill".equals(Prefs.wallpaperFit()) ? "fit" : "fill");
+            else if (which == 4 && !picture.isEmpty()) Prefs.setWallpaperIndex((Prefs.wallpaperIndex() + 1) % pictures.length);
+            else if (which == 5) Prefs.setWallpaperRotate(!Prefs.wallpaperRotate());
+            view.invalidate();
+            showWallpaper();
+        }).setNegativeButton(Strings.get(R.string.close), null).show();
+    }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -75,6 +140,16 @@ public class SettingsActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (remoteHelp != null) {
+            remoteHelp.dismiss();
+            remoteHelp = null;
+        }
+        if (wallpaperDialog != null) { wallpaperDialog.dismiss(); wallpaperDialog = null; }
+        if (sportsDialog != null) { sportsDialog.dismiss(); sportsDialog = null; }
+        if (visualPresets != null) {
+            visualPresets.close();
+            visualPresets = null;
+        }
         closePreview();     // before pausing the view: closing the preview resumes it (view.resume)
         view.pause();
         super.onPause();
@@ -130,7 +205,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[20];
+        private final Spring[] pop = new Spring[27];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -146,6 +221,8 @@ public class SettingsActivity extends Activity {
         private static final String ORDER_ROW = "#order";
         private String liveButtonText;   // that row's value, read again after a change (the TV's inputs are a system call)
         private int liveButtonAt;
+        private int motionTextVersion;
+        private String motionLanguage, motionLabel, motionValue, motionSummary;
         private int pickFor, pickCurrent, pickScroll, keysScroll;   // pickFor: the remote button (index + 1)
         private static final int PICK_CITY = 0, PICK_SLEEP = -1;   // PICK_SLEEP: Sleep Timer's choices
         /** Main menu: the Sleep Timer row, just above TV Settings (the last row). */
@@ -215,7 +292,9 @@ public class SettingsActivity extends Activity {
             activity = a;
             for (int i = 0; i < pop.length; i++) pop[i] = new Spring(0.28f, 0.85f, 0);
             HomeData.Weather wx = HomeData.get(a).weather;
-            Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
+            // Theme "dark": always the night sky, never the day's blue or the sunset's orange.
+            if ("dark".equals(Prefs.theme())) Shaders.dream(scene.palette);
+            else Shaders.sky(scene.palette, System.currentTimeMillis(), wx.sunrise, wx.sunset);
             scene.setMotion(0.5f, 0.2f);
             scene.applyPalette();
             setFocusable(true);
@@ -254,7 +333,12 @@ public class SettingsActivity extends Activity {
                     return row < names.length ? names[row] : "";
                 }
                 case HOME_SETTINGS: {
+                    if (row == MOTION_ROW) {
+                        refreshMotionText();
+                        return motionSummary;
+                    }
                     String[] labels = settingLabels(), values = settingValues();
+                    if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];
                     return row < labels.length ? labels[row] + ", " + values[row] + (row == NOW_PLAYING_ROW ? ". " + playingHint() : "") : "";
                 }
                 case REMOTE_KEYS: {
@@ -388,9 +472,10 @@ public class SettingsActivity extends Activity {
             float dt = lastNanos == 0 ? 1 / 60f : Math.min(0.05f, (now - lastNanos) / 1e9f);
             lastNanos = now;
             boolean moving = false;
+            boolean reduceMotion = Prefs.reduceMotion();
             for (int i = 0; i < pop.length; i++) {
                 pop[i].target = i == focus && i < rowCount() ? 1 : 0;
-                moving |= pop[i].step(dt);
+                moving |= pop[i].step(dt, reduceMotion);
             }
             // Frames only while a focus spring moves; whatever changes the screen calls invalidate(), which starts them again.
             if (running && moving && !framePending) {
@@ -398,7 +483,7 @@ public class SettingsActivity extends Activity {
                 Choreographer.getInstance().postFrameCallback(this);
             }
             if (!moving) lastNanos = 0;   // the first frame after a rest steps 1/60 s, not the 50 ms cap
-            skySeconds += dt;
+            if (!reduceMotion) skySeconds += dt;
             long up = SystemClock.uptimeMillis();
             if (up - lastSky >= 100) {
                 lastSky = up;
@@ -425,22 +510,22 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + i * (ROW_H + ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(labels[i], rowRect.left + 30 * k, base, rowLabel);
                 float right = rowRect.right - 30 * k;
                 if (i == MAIN_SLEEP) {
                     // Off, the minutes left, or (dimmed) that it needs the key service.
-                    rowValue.setColor(sleepReady ? blend(0x8CFFFFFF, 0x8C1C1C1E, f) : blend(0x59FFFFFF, 0x591C1C1E, f));
+                    rowValue.setColor(sleepReady ? focusBlend(0x8CFFFFFF, 0x8C1C1C1E, f) : focusBlend(0x59FFFFFF, 0x591C1C1E, f));
                     c.drawText(sleepValue(), right, base, rowValue);
                 } else if (i == 0 || i == 6) {   // 6: TMDB account
-                    rowValue.setColor(blend(0x8CFFFFFF, 0x8C1C1C1E, f));
+                    rowValue.setColor(focusBlend(0x8CFFFFFF, 0x8C1C1C1E, f));
                     // The screensaver's style: ← → change it (shown while focused), OK shows it.
                     String style = styleName(Prefs.screensaverStyle());
                     c.drawText(i == 6 ? account() : f > 0.5f ? "‹  " + style + "  ›" : style, right, base, rowValue);
                 } else {
                     float cw = Symbols.width(getContext(), "chevron_right", 22 * k);
-                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k, blend(0x66FFFFFF, 0x991C1C1E, f));
+                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k, focusBlend(0x66FFFFFF, 0x991C1C1E, f));
                 }
             }
             drawRecs(c, (LIST_TOP + labels.length * (ROW_H + ROW_GAP) + 46) * k);
@@ -464,7 +549,7 @@ public class SettingsActivity extends Activity {
             String error = recs.optString("error");
             int count = recs.optInt("count");
             if (!hasKey) line = Strings.get(R.string.no_tmdb_key_type_yours_under_tmdb_account);
-            else if (!error.isEmpty()) line = Strings.get(R.string.error_prefix) + error + ".";
+            else if (!error.isEmpty()) line = Strings.get(R.string.error_prefix) + Strings.recsError(error) + ".";
             else if (count > 0) line = Strings.get(R.string.picks_app_count, count);
             else line = Strings.get(R.string.fetching_titles);
             c.drawText(TextUtils.ellipsize(line, notice, 790 * k, TextUtils.TruncateAt.END).toString(), x, y + 42 * k, notice);
@@ -474,7 +559,7 @@ public class SettingsActivity extends Activity {
             return y + 78 * k;
         }
 
-        /** List row: no background; focused, white with a shadow (the Apple TV focus). Returns how focused it is. */
+        /** List row: no background; focused, with the selected focus style and a shadow (the Apple TV focus). Returns how focused it is. */
         private float drawRowBackground(Canvas c, int i) {
             float f = Ui.clamp(pop[i].value);
             if (f > 0.01f) {
@@ -486,14 +571,14 @@ public class SettingsActivity extends Activity {
                 shadow.setColor(Ui.alpha(0xFF000000, 0.4f * f));
                 c.drawRoundRect(tmp, r, r, shadow);
                 tmp.offset(0, -10 * k * f);
-                white.setAlpha(Math.round(255 * f));
-                c.drawRoundRect(tmp, r, r, white);
+                Ui.drawFocus(getContext(), c, tmp, r, white, 0xFFF5F5F7, f);
                 rowRect.set(tmp);
             }
             return f;
         }
 
-        private static int blend(int a, int b, float f) {
+        private static int focusBlend(int a, int b, float f) {
+            b = Ui.focusText(b);
             int aa = a >>> 24, ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
             int ba = b >>> 24, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
             return (Math.round(aa + (ba - aa) * f) << 24) | (Math.round(ar + (br - ar) * f) << 16)
@@ -593,12 +678,15 @@ public class SettingsActivity extends Activity {
         // MARK: - Home Settings and Remote Buttons
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
-        private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, COIN_ROWS = 13;
+        private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "pictures", "google"};
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, drawing, focus, then one row per coin. */
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
+        // Keep the upstream row indices pinned; insert our switches before the actual coin rows.
+        private static final int STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FOCUS_ROW = DRAWING_ROW + 1, FIRST_COIN_ROW = FOCUS_ROW + 1;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
+                    : style.equals("pictures") ? Strings.get(R.string.personal_pictures)
                     : style.equals("google") ? Strings.get(R.string.google_photos) : Strings.get(R.string.picks);
         }
 
@@ -621,6 +709,16 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.forecast));
             l.add(Strings.get(R.string.quotes_widget));
             l.add(Strings.get(R.string.now_playing_widget));
+            l.add(Strings.get(R.string.focus_glow));
+            l.add(Strings.get(R.string.remote_help));
+            l.add(Strings.get(R.string.visual_presets));
+            refreshMotionText();
+            l.add(motionLabel);
+            l.add(Strings.get(R.string.home_wallpaper));
+            l.add(Strings.get(R.string.sports_title));
+            l.add(Strings.get(R.string.stremio_button));
+            l.add(Strings.get(R.string.drawing));
+            l.add(Strings.get(R.string.focus_style));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -654,10 +752,31 @@ public class SettingsActivity extends Activity {
             v[FORECAST_ROW] = Prefs.forecast().equals("days") ? Strings.get(R.string.forecast_next_5_days) : Strings.get(R.string.forecast_next_hours);
             v[QUOTES_ROW] = onOff(Prefs.quotes());
             v[NOW_PLAYING_ROW] = playingValue();
+            v[GLOW_ROW] = onOff(Prefs.focusGlow());
+            v[REMOTE_HELP_ROW] = "›";
+            v[PRESETS_ROW] = "›";
+            v[MOTION_ROW] = motionValue;
+            v[WALLPAPER_ROW] = onOff(Prefs.wallpaper());
+            v[SPORTS_ROW] = onOff(Prefs.showSports());
+            v[STREMIO_ROW] = onOff(Prefs.stremioButton());
+            String drawing = Prefs.drawing();
+            v[DRAWING_ROW] = Strings.get(drawing.equals("smooth") ? R.string.drawing_smooth
+                    : drawing.equals("light") ? R.string.drawing_light : R.string.drawing_auto);
+            v[FOCUS_ROW] = Strings.get(Prefs.glassFocus ? R.string.focus_glass : R.string.focus_solid);
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
-            for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
+            for (int i = FIRST_COIN_ROW; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - FIRST_COIN_ROW));
             v[v.length - 1] = "›";
             return v;
+        }
+
+        /** Share the cached localized label, value and spoken summary until the setting or language changes. */
+        private void refreshMotionText() {
+            if (motionSummary != null && motionTextVersion == Prefs.version && Ui.language.equals(motionLanguage)) return;
+            motionLabel = Strings.get(R.string.reduce_motion);
+            motionValue = onOff(Prefs.reduceMotion());
+            motionSummary = motionLabel + ", " + motionValue;
+            motionTextVersion = Prefs.version;
+            motionLanguage = Ui.language;
         }
 
         /** On or Off where the listener was allowed (NOW_PLAYING=1); Not allowed otherwise, and OK does nothing (#67). */
@@ -726,7 +845,7 @@ public class SettingsActivity extends Activity {
                 Prefs.setButton(b.id, appPkgs.get(next));
                 return;
             }
-            if (focus == settingLabels().length - 1) return;
+            if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == SPORTS_ROW || focus == settingLabels().length - 1) return;
             switch (focus) {
                 case 0: {
                     int at = java.util.Arrays.asList(LANGUAGES).indexOf(Prefs.language());
@@ -764,12 +883,23 @@ public class SettingsActivity extends Activity {
                     Prefs.setForecast(Prefs.forecast().equals("days") ? "hours" : "days");
                     return;
                 case QUOTES_ROW: Prefs.setQuotes(!Prefs.quotes()); break;
+                case GLOW_ROW: Prefs.setFocusGlow(!Prefs.focusGlow()); break;
+                case MOTION_ROW:
+                    Prefs.setReduceMotion(!Prefs.reduceMotion());
+                    return;
                 case NOW_PLAYING_ROW:   // shows or hides it; the permission itself comes only from NOW_PLAYING=1
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;
+                case STREMIO_ROW: Prefs.setStremioButton(!Prefs.stremioButton()); return;
+                case FOCUS_ROW: Prefs.setFocusStyle(Prefs.glassFocus ? "solid" : "glass"); return;
+                case DRAWING_ROW: {
+                    int at = java.util.Arrays.asList(Prefs.DRAWINGS).indexOf(Prefs.drawing());
+                    Prefs.setDrawing(Prefs.DRAWINGS[(at + dir + Prefs.DRAWINGS.length) % Prefs.DRAWINGS.length]);
+                    return;
+                }
                 default:
                     if (!Prefs.quotes()) return;
-                    Prefs.setCoin(focus - COIN_ROWS, !Prefs.coin(focus - COIN_ROWS));
+                    Prefs.setCoin(focus - FIRST_COIN_ROW, !Prefs.coin(focus - FIRST_COIN_ROW));
                     break;
             }
             HomeData.get(getContext()).settingsChanged();
@@ -891,8 +1021,8 @@ public class SettingsActivity extends Activity {
                     error = found.isEmpty() ? Strings.get(R.string.no_city_with_that_name) : "";
                 } catch (Exception e) {
                     found = new ArrayList<>();
-                    error = Strings.get(R.string.couldnt_search_now_prefix) + e.getMessage();
-                    AppLog.w("city search: " + e.getMessage());
+                    error = Strings.get(R.string.couldnt_search_now_prefix) + Strings.get(R.string.ok_to_search_again);
+                    AppLog.w("city search unavailable");
                 }
                 List<String[]> result = found;
                 String message = error;
@@ -1076,8 +1206,8 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(on ? 0xF2FFFFFF : 0x80FFFFFF, on ? INK : 0x801C1C1E, f));
-                rowValue.setColor(locked && place >= 0 ? blend(0x4DFFFFFF, 0x4D1C1C1E, f) : blend(0xB3FFFFFF, 0xB31C1C1E, f));
+                rowLabel.setColor(focusBlend(on ? 0xF2FFFFFF : 0x80FFFFFF, on ? INK : 0x801C1C1E, f));
+                rowValue.setColor(locked && place >= 0 ? focusBlend(0x4DFFFFFF, 0x4D1C1C1E, f) : focusBlend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(TextUtils.ellipsize(app[1], new TextPaint(rowLabel), 520 * k, TextUtils.TruncateAt.END).toString(), rowRect.left + 30 * k, base, rowLabel);
                 String value = live ? liveButtonValue() : order ? shelfOrderValue() : place >= 0 ? "#" + (place + 1)
@@ -1127,11 +1257,11 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
                 c.drawText(pickLabels.get(at), rowRect.left + 30 * k, rowRect.centerY() + Ui.halfCap(rowLabel), rowLabel);
                 if (at == pickCurrent) {
                     float cw = Symbols.width(getContext(), "check", 26 * k);
-                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k, blend(0xFFFFFFFF, INK, f));
+                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k, focusBlend(0xFFFFFFFF, INK, f));
                 }
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
@@ -1154,17 +1284,20 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * pitch) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + rowH * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
-                boolean locked = i == NOW_PLAYING_ROW ? !playingAllowed : i >= COIN_ROWS && i < labels.length - 1 && !Prefs.quotes();
-                rowValue.setColor(blend(locked ? 0x59FFFFFF : 0xB3FFFFFF, locked ? 0x591C1C1E : 0xB31C1C1E, f));
-                if (locked) rowLabel.setColor(blend(0x73FFFFFF, 0x731C1C1E, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
+                boolean locked = i == NOW_PLAYING_ROW ? !playingAllowed : i >= FIRST_COIN_ROW && i < labels.length - 1 && !Prefs.quotes();
+                rowValue.setColor(focusBlend(locked ? 0x59FFFFFF : 0xB3FFFFFF, locked ? 0x591C1C1E : 0xB31C1C1E, f));
+                if (locked) rowLabel.setColor(focusBlend(0x73FFFFFF, 0x731C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(labels[i], rowRect.left + 30 * k, base, rowLabel);
                 c.drawText(values[i], rowRect.right - 30 * k, base, rowValue);
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             float hy = (LIST_TOP + 20 + labels.length * pitch + 36) * k;
-            String hintText = focus == NOW_PLAYING_ROW ? playingHint()
+            String hintText = focus == REMOTE_HELP_ROW ? Strings.get(R.string.remote_help_hint)
+                    : focus == PRESETS_ROW ? Strings.get(R.string.preset_hint)
+                    : focus == SPORTS_ROW ? Strings.get(R.string.sports_hint)
+                    : focus == NOW_PLAYING_ROW ? playingHint()
                     : Strings.get(focus == POWER_ON_ROW ? R.string.power_on_hint : R.string.ok_or_the_arrows_change_the_value);
             c.drawText(TextUtils.ellipsize(hintText, new TextPaint(hint), (LIST_R - LIST_X - 30) * k, TextUtils.TruncateAt.END).toString(),
                     LIST_X * k + 30 * k, hy, hint);
@@ -1183,8 +1316,8 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
-                rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
+                rowValue.setColor(focusBlend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(b.name, rowRect.left + 30 * k, base, rowLabel);
                 String value = TextUtils.ellipsize(describe(RemoteKeys.action(b)), new TextPaint(rowValue), 380 * k, TextUtils.TruncateAt.END).toString();
@@ -1224,9 +1357,25 @@ public class SettingsActivity extends Activity {
                 spoken.focusMoved();
                 return;
             } else if (screen == REMOTE_KEYS) {
+                if (RemoteKeys.buttons(c).isEmpty()) return; // Nothing to choose; keep the empty list and focus intact.
                 openPicker(keysScroll + focus + 1);
             } else if (screen == HOME_SETTINGS && focus == settingLabels().length - 1) {
                 editQuotes();
+                return;
+            } else if (screen == HOME_SETTINGS && focus == REMOTE_HELP_ROW) {
+                if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
+                activity.remoteHelp = RemoteHelp.show(activity);
+                return;
+            } else if (screen == HOME_SETTINGS && focus == SPORTS_ROW) {
+                activity.showSports();
+                return;
+            } else if (screen == HOME_SETTINGS && focus == WALLPAPER_ROW) {
+                activity.showWallpaper();
+                return;
+            } else if (screen == HOME_SETTINGS && focus == PRESETS_ROW) {
+                if (activity.visualPresets != null) activity.visualPresets.close();
+                activity.visualPresets = new VisualPresets(activity, this::invalidate);
+                activity.visualPresets.show();
                 return;
             } else if (screen == HOME_SETTINGS && focus == CITY_ROW) {
                 askCity();
@@ -1241,7 +1390,7 @@ public class SettingsActivity extends Activity {
                     getContext().startActivity(new android.content.Intent("dreamx.two.panel.SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException ex) {
-                    AppLog.w("Google screensaver settings: " + ex.getMessage());
+                    AppLog.w("Google screensaver settings unavailable");
                 }
                 return;
             } else if (focus == 0) {

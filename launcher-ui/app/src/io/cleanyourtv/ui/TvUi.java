@@ -65,6 +65,12 @@ final class TvUi {
         return d;
     }
 
+    static GradientDrawable focus(Context c, float radius) {
+        GradientDrawable d = round(Ui.focusFill(INK), radius);
+        if (Prefs.glassFocus) d.setStroke(Math.round(Ui.focusStroke(c)), Ui.GLASS_FOCUS_RIM);
+        return d;
+    }
+
     /**
      * Focused like the home screen's cards: it grows, rises with a deep shadow and gets a soft sheen at the top and a
      * thin light rim; at rest a faint veil and hairline. The caption brightens and, when too long, scrolls like a
@@ -171,8 +177,8 @@ final class TvUi {
         b.setFocusableInTouchMode(true);
         b.setOnClickListener(click);
         b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(round(has ? INK : 0x33FFFFFF, 40 * k));
-            b.setTextColor(has ? 0xFF14161A : INK);
+            b.setBackground(has ? focus(c, 40 * k) : round(0x33FFFFFF, 40 * k));
+            b.setTextColor(has ? Ui.focusText(0xFF14161A) : INK);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).translationZ(has ? 12 * k : 0).setDuration(140).start();
         });
         b.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
@@ -462,9 +468,9 @@ final class TvUi {
         b.setOnClickListener(click);
         TextView text = t;
         b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(round(has ? INK : 0x33FFFFFF, 40 * k));
-            icon.color(has ? 0xFF14161A : INK);
-            if (text != null) text.setTextColor(has ? 0xFF14161A : INK);
+            b.setBackground(has ? focus(c, 40 * k) : round(0x33FFFFFF, 40 * k));
+            icon.color(has ? Ui.focusText(0xFF14161A) : INK);
+            if (text != null) text.setTextColor(has ? Ui.focusText(0xFF14161A) : INK);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).translationZ(has ? 12 * k : 0).setDuration(140).start();
         });
         b.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
@@ -533,10 +539,10 @@ final class TvUi {
 
         private void paint() {
             boolean f = hasFocus();
-            setBackground(round(f ? INK : rest, 40 * k));
-            int tint = f ? 0xFF14161A : on ? onColor : INK;
+            setBackground(f ? focus(getContext(), 40 * k) : round(rest, 40 * k));
+            int tint = f ? Ui.focusText(0xFF14161A) : on ? onColor : INK;
             icon.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
-            text.setTextColor(f ? 0xFF14161A : INK);
+            text.setTextColor(f ? Ui.focusText(0xFF14161A) : INK);
         }
     }
 
@@ -555,8 +561,8 @@ final class TvUi {
         Runnable style = () -> {
             boolean f = b.hasFocus(), sel = Boolean.TRUE.equals(b.getTag());
             b.setText((sel ? "✓  " : "") + label);
-            b.setBackground(round(f ? INK : sel ? 0x66FFFFFF : 0x1FFFFFFF, 40 * k));
-            b.setTextColor(f ? 0xFF14161A : sel ? INK : DIM);
+            b.setBackground(f ? focus(c, 40 * k) : round(sel ? 0x66FFFFFF : 0x1FFFFFFF, 40 * k));
+            b.setTextColor(f ? Ui.focusText(0xFF14161A) : sel ? INK : DIM);
         };
         style.run();
         b.setOnFocusChangeListener((v, has) -> style.run());
@@ -740,13 +746,13 @@ final class TvUi {
             if (!count.isEmpty()) {
                 int at = s.length();
                 s.append("  ").append(count);
-                s.setSpan(new ForegroundColorSpan(f ? 0x99141616 : DIM), at, s.length(), 0);
+                s.setSpan(new ForegroundColorSpan(f ? Ui.focusText(0x99141616) : DIM), at, s.length(), 0);
                 s.setSpan(new RelativeSizeSpan(0.88f), at, s.length(), 0);
             }
             setText(s);
             setTypeface(on || f ? Ui.semibold : Ui.medium);
-            setTextColor(f ? 0xFF14161A : INK);
-            setBackground(round(f ? INK : on ? 0x4DFFFFFF : 0x1FFFFFFF, 40 * k));
+            setTextColor(f ? Ui.focusText(0xFF14161A) : INK);
+            setBackground(f ? focus(getContext(), 40 * k) : round(on ? 0x4DFFFFFF : 0x1FFFFFFF, 40 * k));
         }
     }
 
@@ -890,8 +896,8 @@ final class TvUi {
             row.setPadding(Math.round(22 * k), Math.round(16 * k), Math.round(22 * k), Math.round(16 * k));
             row.setFocusable(true);
             row.setOnFocusChangeListener((v, has) -> {
-                v.setBackground(has ? round(pill, 16 * k) : null);
-                ((TextView) v).setTextColor(has ? onPill : ink);
+                v.setBackground(has ? (light ? round(pill, 16 * k) : focus(a, 16 * k)) : null);
+                ((TextView) v).setTextColor(has ? (light ? onPill : Ui.focusText(onPill)) : ink);
             });
             row.setOnClickListener(v -> {
                 pop.dismiss();
@@ -956,8 +962,8 @@ final class TvUi {
             row.setPadding(Math.round(22 * k), Math.round(16 * k), Math.round(22 * k), Math.round(16 * k));
             row.setFocusable(true);
             row.setOnFocusChangeListener((v, has) -> {
-                v.setBackground(has ? round(INK, 16 * k) : null);
-                ((TextView) v).setTextColor(has ? 0xFF14161A : INK);
+                v.setBackground(has ? focus(a, 16 * k) : null);
+                ((TextView) v).setTextColor(has ? Ui.focusText(0xFF14161A) : INK);
             });
             row.setOnClickListener(v -> {
                 pop.dismiss();

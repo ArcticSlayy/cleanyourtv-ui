@@ -19,6 +19,11 @@
     "longitude": -46.6333
   },
   "theme": "auto",
+  "drawing": "auto",
+  "focus_style": "solid",
+  "wallpaper": false,
+  "focus_glow": false,
+  "show_sports": false,
   "top_of_screen": "picks",
   "temperature": "C",
   "clock": "auto",

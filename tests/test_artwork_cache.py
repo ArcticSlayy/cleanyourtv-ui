@@ -76,6 +76,24 @@ class ArtworkCache(unittest.TestCase):
                                "io.cleanyourtv.ui.ArtworkCacheTest", name, str(self.work)])
         self.assertIn("PASS " + name, output)
 
+    def test_full_url_unicode_query_identity_has_bounded_filenames(self):
+        self.behavior("identity_variants")
+
+    def test_legacy_entry_is_not_trusted_or_migrated(self):
+        self.behavior("legacy_online")
+
+    def test_legacy_entry_is_not_trusted_offline(self):
+        self.behavior("legacy_offline")
+
+    def test_equal_hash_equal_length_urls_forward(self):
+        self.behavior("identity_forward")
+
+    def test_equal_hash_equal_length_urls_reverse(self):
+        self.behavior("identity_reverse")
+
+    def test_distinct_url_control_and_same_url_reuse(self):
+        self.behavior("identity_control")
+
     def test_close_delimited_unknown_length_promotes(self):
         self.behavior("transport_close_valid")
 

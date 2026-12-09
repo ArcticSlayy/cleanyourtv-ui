@@ -112,7 +112,7 @@ public class ServicesActivity extends Activity {
                     List<Providers.Provider> got = Providers.region();
                     main.post(() -> build(got.size() > 40 ? got.subList(0, 40) : got));
                 } catch (Exception e) {
-                    main.post(() -> loading.setText(Strings.get(R.string.couldnt_fetch_the_services_prefix) + e.getMessage()));
+                    main.post(() -> loading.setText(Strings.get(R.string.couldnt_fetch_the_services_prefix) + Strings.error(e)));
                 }
             }).start();
         } else {
@@ -291,9 +291,9 @@ public class ServicesActivity extends Activity {
         row.setFocusable(true);
         row.setOnClickListener(click);
         row.setOnFocusChangeListener((view, has) -> {
-            view.setBackground(has ? TvUi.round(TvUi.INK, 18 * k) : null);
-            n.setTextColor(has ? 0xFF14161A : TvUi.INK);
-            v.setTextColor(has ? 0x9914161A : TvUi.DIM);
+            view.setBackground(has ? TvUi.focus(this, 18 * k) : null);
+            n.setTextColor(has ? Ui.focusText(0xFF14161A) : TvUi.INK);
+            v.setTextColor(has ? Ui.focusText(0x9914161A) : TvUi.DIM);
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(6 * k);

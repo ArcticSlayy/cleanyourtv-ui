@@ -2,7 +2,9 @@ package io.cleanyourtv.ui;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,6 +24,7 @@ import java.util.Map;
 final class DeepLinks {
     private DeepLinks() {}
 
+    private static final String STREMIO = "com.stremio.one";
     private static final String UA = "CleanYourTV-UI/1.0 (https://github.com/matheus-caldeira/cleanyourtv-ui)";
     private static final Map<String, Map<String, String>> CACHE = new HashMap<>();
 
@@ -59,7 +62,7 @@ final class DeepLinks {
                 if ((v = value(claims, "P8055")) != null) out.put("com.amazon.amazonvideo.livingroom", "https://app.primevideo.com/detail?gti=" + v);
             }
         } catch (Exception e) {
-            AppLog.w("deep link " + key + ": " + e.getMessage());
+            AppLog.w("deep link unavailable");
             return out;    // not cached: the next try may reach Wikidata
         }
         synchronized (CACHE) { CACHE.put(key, out); }
@@ -123,10 +126,28 @@ final class DeepLinks {
         if (i.resolveActivity(c.getPackageManager()) == null) return false;
         try {
             c.startActivity(i);
-            AppLog.w("deep link -> " + url);
+            AppLog.w("deep link opened");
             return true;
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    /** Only an explicit opt-in and the installed Stremio app expose its detail links. */
+    static boolean stremioEnabled(Context c) {
+        if (!Prefs.stremioButton()) return false;
+        try {
+            c.getPackageManager().getPackageInfo(STREMIO, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** No stream selection or fallback: open only the detail in Stremio. */
+    static void openStremio(Context c, String url) {
+        if (!open(c, STREMIO, url)) {
+            Toast.makeText(c, Strings.get(R.string.couldnt_open_prefix) + "Stremio", Toast.LENGTH_LONG).show();
         }
     }
 

@@ -35,6 +35,14 @@ final class Spring {
         return true;
     }
 
+    /** Report a changed frame even if the remaining position difference is below the rest threshold. */
+    boolean step(float dt, boolean reduceMotion) {
+        if (!reduceMotion) return step(dt);
+        boolean changed = value != target || velocity != 0;
+        snap(target);
+        return changed;
+    }
+
     boolean settled() {
         return Math.abs(value - target) < 0.0008f && Math.abs(velocity) < 0.004f;
     }
