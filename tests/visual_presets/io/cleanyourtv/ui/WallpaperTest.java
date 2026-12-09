@@ -60,6 +60,11 @@ public final class WallpaperTest {
         HomeWallpaper.trimLoaded(false); check(w.active(), "moderate trim keeps current");
         w.close(); w.open(c, 1920, 1080); check(!w.active(), "moderate trim dropped next");
         h.result(); check(w.active(), "re-decoded after trim");
+        check(w.draw(new Canvas(), 0), "draw before hidden trim");
+        h.result(); h.result(); // prefetches two.png
+        w.close(); HomeWallpaper.trimLoaded(false); // hidden: drop the old picture, keep the prepared next
+        int d3 = BitmapFactory.decodes;
+        w.open(c, 1920, 1080); check(w.active() && BitmapFactory.decodes == d3, "hidden trim keeps the next picture");
         HomeWallpaper.trimLoaded(true); check(!w.active(), "severe trim drops current");
         int d2 = BitmapFactory.decodes;
         Prefs.setWallpaperRotate(false); Prefs.setWallpaperPictures("missing.png");

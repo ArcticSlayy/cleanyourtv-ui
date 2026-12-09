@@ -180,12 +180,16 @@ final class HomeWallpaper {
     void trim(boolean dropCurrent) {
         handler.removeCallbacks(prepareNext);
         prefetchPending = false;
-        releaseNext();
         if (dropCurrent) {
             boolean wasActive = active();
             resetAll();
             if (wasActive) onReady.run();
+            return;
         }
+        // Hidden and rotating: close() already advanced the index, so the next open shows the prepared
+        // picture. Drop the one that will not be shown again, not the one Home is about to need.
+        if (!visible && rotate && count > 1 && nextImage != null) releaseCurrent();
+        else releaseNext();
     }
 
     private void prefetchNext() {
