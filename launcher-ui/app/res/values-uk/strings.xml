@@ -488,4 +488,13 @@
     <string name="add_currency_pair">Додати валютну пару</string>
     <string name="invalid_currency_pair">Введіть валютну пару, наприклад EUR/RON.</string>
     <string name="duplicate_currency_pair">Ця пара вже є у списку.</string>
+    <string name="remote_help_master_off">Спеціальні можливості вимкнено. Це не помилка, якщо ви вирішили не переназначати кнопки.</string>
+    <string name="remote_help_enrolled">Помічника пульта CleanYourTV увімкнено у спеціальних можливостях. Роботу служби та кнопок не перевірено.</string>
+    <string name="remote_help_not_enrolled">Помічника пульта CleanYourTV не увімкнено у спеціальних можливостях.</string>
+    <string name="remote_help_unavailable">Стан спеціальних можливостей помічника пульта недоступний. Не вдалося підтвердити налаштування.</string>
+    <string name="remote_help_guidance">Перевірте помічника CleanYourTV у налаштуваннях спеціальних можливостей, якщо хочете переназначати кнопки. Потім перевірте фізичну кнопку запуску застосунку на пульті. Цей екран не змінює налаштувань і не підтверджує з’єднання зі службою.</string>
+    <string name="remote_help">Допомога з пультом</string>
+    <string name="remote_help_accessibility">Налаштування спеціальних можливостей</string>
+    <string name="remote_help_settings_unavailable">Налаштування спеціальних можливостей недоступні. Відкрийте налаштування телевізора та знайдіть спеціальні можливості вручну.</string>
+    <string name="remote_help_hint">OK відкриває допомогу з пультом.</string>
 </resources>

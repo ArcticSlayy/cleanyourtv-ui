@@ -48,6 +48,7 @@ import java.util.concurrent.Executors;
  */
 public class SettingsActivity extends Activity {
     private SettingsView view;
+    private AlertDialog remoteHelp;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -75,6 +76,10 @@ public class SettingsActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (remoteHelp != null) {
+            remoteHelp.dismiss();
+            remoteHelp = null;
+        }
         closePreview();     // before pausing the view: closing the preview resumes it (view.resume)
         view.pause();
         super.onPause();
@@ -255,6 +260,7 @@ public class SettingsActivity extends Activity {
                 }
                 case HOME_SETTINGS: {
                     String[] labels = settingLabels(), values = settingValues();
+                    if (row == REMOTE_HELP_ROW) return labels[row];
                     return row < labels.length ? labels[row] + ", " + values[row] + (row == NOW_PLAYING_ROW ? ". " + playingHint() : "") : "";
                 }
                 case REMOTE_KEYS: {
@@ -594,8 +600,8 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, COIN_ROWS = 13;
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, remote help, then one row per coin. */
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, REMOTE_HELP_ROW = 13, COIN_ROWS = 14;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -621,6 +627,7 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.forecast));
             l.add(Strings.get(R.string.quotes_widget));
             l.add(Strings.get(R.string.now_playing_widget));
+            l.add(Strings.get(R.string.remote_help));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -654,6 +661,7 @@ public class SettingsActivity extends Activity {
             v[FORECAST_ROW] = Prefs.forecast().equals("days") ? Strings.get(R.string.forecast_next_5_days) : Strings.get(R.string.forecast_next_hours);
             v[QUOTES_ROW] = onOff(Prefs.quotes());
             v[NOW_PLAYING_ROW] = playingValue();
+            v[REMOTE_HELP_ROW] = "›";
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
             v[v.length - 1] = "›";
@@ -726,7 +734,7 @@ public class SettingsActivity extends Activity {
                 Prefs.setButton(b.id, appPkgs.get(next));
                 return;
             }
-            if (focus == settingLabels().length - 1) return;
+            if (focus == REMOTE_HELP_ROW || focus == settingLabels().length - 1) return;
             switch (focus) {
                 case 0: {
                     int at = java.util.Arrays.asList(LANGUAGES).indexOf(Prefs.language());
@@ -1164,7 +1172,8 @@ public class SettingsActivity extends Activity {
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             float hy = (LIST_TOP + 20 + labels.length * pitch + 36) * k;
-            String hintText = focus == NOW_PLAYING_ROW ? playingHint()
+            String hintText = focus == REMOTE_HELP_ROW ? Strings.get(R.string.remote_help_hint)
+                    : focus == NOW_PLAYING_ROW ? playingHint()
                     : Strings.get(focus == POWER_ON_ROW ? R.string.power_on_hint : R.string.ok_or_the_arrows_change_the_value);
             c.drawText(TextUtils.ellipsize(hintText, new TextPaint(hint), (LIST_R - LIST_X - 30) * k, TextUtils.TruncateAt.END).toString(),
                     LIST_X * k + 30 * k, hy, hint);
@@ -1228,6 +1237,10 @@ public class SettingsActivity extends Activity {
                 openPicker(keysScroll + focus + 1);
             } else if (screen == HOME_SETTINGS && focus == settingLabels().length - 1) {
                 editQuotes();
+                return;
+            } else if (screen == HOME_SETTINGS && focus == REMOTE_HELP_ROW) {
+                if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
+                activity.remoteHelp = RemoteHelp.show(activity);
                 return;
             } else if (screen == HOME_SETTINGS && focus == CITY_ROW) {
                 askCity();

@@ -215,6 +215,14 @@ Settings → Home Settings → *Now Playing widget* hides or shows it. Hiding it
 so where the TV refuses it. On Android 11 to 12L the screensaver runs in its own process and picks up that switch
 the next time that process starts.
 
+## Remote help (read-only)
+
+Settings > Home Settings > **Remote help** reads whether Accessibility is on and the CleanYourTV helper is enrolled.
+Enrollment does not prove that the separate helper is running or handling buttons. Only **Accessibility settings**
+opens the platform settings; the dialog never enrolls a service or toggles settings. If that screen is unavailable,
+open the TV's Accessibility settings manually. Leaving Settings dismisses the snapshot; reopen to read it again.
+Check the helper if you want remapping, then test a physical app button on the remote.
+
 ## Sleep timer
 
 Settings → Sleep Timer turns the TV off after 15, 30, 60, 90 or 120 minutes; Off cancels it. A minute before, a small

@@ -480,4 +480,13 @@
     <string name="add_currency_pair">Add currency pair</string>
     <string name="invalid_currency_pair">Enter a currency pair like EUR/RON.</string>
     <string name="duplicate_currency_pair">This pair is already on the list.</string>
+    <string name="remote_help_master_off">Accessibility is off. This is not an error if you chose to leave button remapping disabled.</string>
+    <string name="remote_help_enrolled">The CleanYourTV remote helper is enabled/enrolled in Accessibility. Running status and button behavior are unverified.</string>
+    <string name="remote_help_not_enrolled">The CleanYourTV remote helper is not enrolled in Accessibility.</string>
+    <string name="remote_help_unavailable">Remote helper accessibility status is unavailable. The setting could not be confirmed.</string>
+    <string name="remote_help_guidance">Check the CleanYourTV helper in Accessibility settings if you want button remapping. Then test a physical remote app button. This screen does not change settings or confirm a service connection.</string>
+    <string name="remote_help">Remote help</string>
+    <string name="remote_help_accessibility">Accessibility settings</string>
+    <string name="remote_help_settings_unavailable">Accessibility settings unavailable. Open TV Settings and find Accessibility manually.</string>
+    <string name="remote_help_hint">OK opens remote help.</string>
 </resources>

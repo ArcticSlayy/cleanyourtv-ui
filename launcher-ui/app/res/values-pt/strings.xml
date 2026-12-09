@@ -471,4 +471,13 @@
     <string name="add_currency_pair">Adicionar par de moedas</string>
     <string name="invalid_currency_pair">Digite um par de moedas como EUR/RON.</string>
     <string name="duplicate_currency_pair">Esse par já está na lista.</string>
+    <string name="remote_help_master_off">A acessibilidade está desligada. Se você escolheu não remapear botões, não é um erro.</string>
+    <string name="remote_help_enrolled">O auxiliar do controle do CleanYourTV está habilitado na acessibilidade. O funcionamento do serviço e dos botões não foi verificado.</string>
+    <string name="remote_help_not_enrolled">O auxiliar do controle do CleanYourTV não está habilitado na acessibilidade.</string>
+    <string name="remote_help_unavailable">O status de acessibilidade do auxiliar do controle está indisponível. Não foi possível confirmar a configuração.</string>
+    <string name="remote_help_guidance">Confira o auxiliar do CleanYourTV nos ajustes de acessibilidade, se quiser usar o remapeamento. Depois, teste um botão físico do controle. Esta tela não altera ajustes nem confirma uma conexão com o serviço.</string>
+    <string name="remote_help">Ajuda do controle</string>
+    <string name="remote_help_accessibility">Ajustes de acessibilidade</string>
+    <string name="remote_help_settings_unavailable">Ajustes de acessibilidade indisponíveis. Abra os ajustes da TV e procure Acessibilidade manualmente.</string>
+    <string name="remote_help_hint">OK abre a ajuda do controle.</string>
 </resources>
