@@ -480,4 +480,5 @@
     <string name="remote_help_accessibility">Ajustes de acessibilidade</string>
     <string name="remote_help_settings_unavailable">Ajustes de acessibilidade indisponíveis. Abra os ajustes da TV e procure Acessibilidade manualmente.</string>
     <string name="remote_help_hint">OK abre a ajuda do controle.</string>
+    <string name="focus_glow">Brilho do foco</string>
 </resources>

@@ -19,6 +19,7 @@
     "longitude": -46.6333
   },
   "theme": "auto",
+  "focus_glow": false,
   "top_of_screen": "picks",
   "temperature": "C",
   "clock": "auto",

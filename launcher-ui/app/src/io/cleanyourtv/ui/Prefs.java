@@ -73,6 +73,10 @@ final class Prefs {
 
     static void setTheme(String v) { put("theme", v); }
 
+    /** Optional focus halo; off by default so existing TVs keep the same rendering. */
+    static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
+    static void setFocusGlow(boolean on) { put("focusGlow", on); }
+
     static final String TOP_PICKS = "picks", TOP_CONTINUE = "continue";
 
     /**

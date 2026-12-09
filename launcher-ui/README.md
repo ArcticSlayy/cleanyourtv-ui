@@ -122,6 +122,7 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `screensaver_ok` | `true` / `false` | OK on the screensaver opens the title on screen in its app (straight to the title when its link is known, else the app's home); any other key still wakes it, and the caption says so. Off by default: the screensaver then wakes on any key, shows no hint and looks up no links. Also Home Settings, OK on the screensaver opens the title. |
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
+| `focus_glow` | `true` / `false` | Optional artwork-colored focus halo on the shelf, All Apps and picks. Off by default; also Home Settings → Focus glow. |
 | `top_of_screen` | `picks`, `continue` | The top of the home screen: TMDB's picks (default) or Continue Watching, which needs `READ_TV_LISTINGS` (see Continue Watching above). Also Home Settings → Top of the screen. |
 | `temperature` | `auto`, `C`, `F` | |
 | `clock` | `auto`, `24h`, `12h` | |

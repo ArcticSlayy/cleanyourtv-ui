@@ -600,8 +600,8 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, remote help, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, REMOTE_HELP_ROW = 13, COIN_ROWS = 14;
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, then one row per coin. */
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, COIN_ROWS = 15;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -627,6 +627,7 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.forecast));
             l.add(Strings.get(R.string.quotes_widget));
             l.add(Strings.get(R.string.now_playing_widget));
+            l.add(Strings.get(R.string.focus_glow));
             l.add(Strings.get(R.string.remote_help));
             l.add("Bitcoin");
             l.add("Ethereum");
@@ -661,6 +662,7 @@ public class SettingsActivity extends Activity {
             v[FORECAST_ROW] = Prefs.forecast().equals("days") ? Strings.get(R.string.forecast_next_5_days) : Strings.get(R.string.forecast_next_hours);
             v[QUOTES_ROW] = onOff(Prefs.quotes());
             v[NOW_PLAYING_ROW] = playingValue();
+            v[GLOW_ROW] = onOff(Prefs.focusGlow());
             v[REMOTE_HELP_ROW] = "›";
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
@@ -772,6 +774,7 @@ public class SettingsActivity extends Activity {
                     Prefs.setForecast(Prefs.forecast().equals("days") ? "hours" : "days");
                     return;
                 case QUOTES_ROW: Prefs.setQuotes(!Prefs.quotes()); break;
+                case GLOW_ROW: Prefs.setFocusGlow(!Prefs.focusGlow()); break;
                 case NOW_PLAYING_ROW:   // shows or hides it; the permission itself comes only from NOW_PLAYING=1
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;

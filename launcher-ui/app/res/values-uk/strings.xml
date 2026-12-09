@@ -497,4 +497,5 @@
     <string name="remote_help_accessibility">Налаштування спеціальних можливостей</string>
     <string name="remote_help_settings_unavailable">Налаштування спеціальних можливостей недоступні. Відкрийте налаштування телевізора та знайдіть спеціальні можливості вручну.</string>
     <string name="remote_help_hint">OK відкриває допомогу з пультом.</string>
+    <string name="focus_glow">Світіння фокуса</string>
 </resources>

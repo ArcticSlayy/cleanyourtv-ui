@@ -69,6 +69,10 @@ final class TvConfig {
         if (text == null) return false;
         try {
             JSONObject o = new JSONObject(text);
+            if (o.has("focus_glow") && !(o.get("focus_glow") instanceof Boolean)) {
+                throw new IllegalArgumentException("focus_glow must be a boolean");
+            }
+            if (o.has("focus_glow")) Prefs.setFocusGlow(o.getBoolean("focus_glow"));
             // "dock_apps" is the CleanYourTV launcher's name for the shelf: a theme's config.json works as is.
             JSONArray shelf = o.has("shelf") ? o.optJSONArray("shelf") : o.optJSONArray("dock_apps");
             if (shelf != null) Prefs.setShelf(packages(shelf));

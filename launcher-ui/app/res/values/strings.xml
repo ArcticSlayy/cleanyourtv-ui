@@ -489,4 +489,5 @@
     <string name="remote_help_accessibility">Accessibility settings</string>
     <string name="remote_help_settings_unavailable">Accessibility settings unavailable. Open TV Settings and find Accessibility manually.</string>
     <string name="remote_help_hint">OK opens remote help.</string>
+    <string name="focus_glow">Focus glow</string>
 </resources>
