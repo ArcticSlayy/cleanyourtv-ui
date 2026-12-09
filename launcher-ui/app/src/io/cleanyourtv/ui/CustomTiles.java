@@ -17,6 +17,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * A shelf tile the person styled: a logo (a PNG from a URL, a file pushed with launcher-ui/config.sh, or the app's own
@@ -65,7 +68,7 @@ final class CustomTiles {
             if (!TvConfig.allowedName(source)) return null;
             return decode(new File(TvConfig.dir(c), new File(source).getName()));
         }
-        File cached = new File(new File(c.getFilesDir(), "tiles"), Integer.toHexString((pkg + source).hashCode()) + ".png");
+        File cached = new File(new File(c.getFilesDir(), "tiles"), diskKey(pkg, source) + ".png");
         if (cached.isFile()) return decode(cached);
         if (!download) return null;
         try {
@@ -87,8 +90,20 @@ final class CustomTiles {
             }
             return b;
         } catch (Exception e) {
-            AppLog.w("tile logo for " + pkg + ": " + e.getMessage());
+            AppLog.w("Custom tile logo failed");
             return null;
+        }
+    }
+
+    /** Separate package and URL; old 32-bit entries cannot verify identity and are ignored. */
+    private static String diskKey(String pkg, String source) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest((pkg + "\0" + source).getBytes(StandardCharsets.UTF_8));
+            StringBuilder key = new StringBuilder("sha256-");
+            for (byte b : digest) key.append(Character.forDigit((b >>> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+            return key.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError("Required SHA-256 unavailable", e);
         }
     }
 
