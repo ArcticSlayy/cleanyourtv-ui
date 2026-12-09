@@ -64,11 +64,11 @@ class DrawingSource(unittest.TestCase):
     def test_drawing_precedes_coins_without_reindexing_upstream_rows(self):
         settings = read("SettingsActivity.java")
         self.assertIn("COIN_ROWS = 19;", settings)
-        self.assertIn("STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FIRST_COIN_ROW = DRAWING_ROW + 1", settings)
+        self.assertIn("STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FOCUS_ROW = DRAWING_ROW + 1, FIRST_COIN_ROW = FOCUS_ROW + 1", settings)
         labels = settings.split("private String[] settingLabels() {")[1].split("return l.toArray")[0]
         adds = re.findall(r"l\.add\(([^;]*)\);", labels)
         self.assertEqual(adds.index("Strings.get(R.string.drawing)"), 20)
-        self.assertEqual(adds.index('"Bitcoin"'), 21)
+        self.assertEqual(adds.index('"Bitcoin"'), 22)
         self.assertEqual(int(re.search(r"new Spring\[(\d+)\]", settings)[1]), len(adds))
         self.assertIn("v[DRAWING_ROW] = Strings.get(", settings)
         self.assertIn("case DRAWING_ROW:", settings)

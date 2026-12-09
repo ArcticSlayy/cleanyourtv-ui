@@ -20,6 +20,7 @@
   },
   "theme": "auto",
   "drawing": "auto",
+  "focus_style": "solid",
   "wallpaper": false,
   "focus_glow": false,
   "show_sports": false,

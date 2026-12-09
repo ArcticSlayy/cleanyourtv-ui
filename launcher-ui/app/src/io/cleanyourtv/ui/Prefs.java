@@ -30,6 +30,7 @@ final class Prefs {
         motionVersion = -1;
         Ui.applyLanguage(app);   // the language picked on the TV, now that it can be read
         Ui.applyDrawing();
+        glassFocus = "glass".equals(focusStyle());
         fixDreamComponent();
     }
 
@@ -74,6 +75,22 @@ final class Prefs {
     }
 
     static void setTheme(String v) { put("theme", v); }
+
+    // Cached for the drawing loops; refreshed on init, reload and a valid change.
+    static volatile boolean glassFocus;
+
+    static boolean validFocusStyle(String v) { return "solid".equals(v) || "glass".equals(v); }
+
+    static String focusStyle() {
+        String v = sp().getString("focusStyle", "solid");
+        return validFocusStyle(v) ? v : "solid";
+    }
+
+    static void setFocusStyle(String v) {
+        if (!validFocusStyle(v)) return;
+        put("focusStyle", v);
+        glassFocus = "glass".equals(v);
+    }
 
     /** "auto" keeps the device rule, "smooth" uses hardware layers on Android 12+, "light" saves RAM. */
     static final String[] DRAWINGS = {"auto", "smooth", "light"};
@@ -257,6 +274,7 @@ final class Prefs {
         motionVersion = -1;   // the other process has its own version counter
         Ui.applyLanguage(app);
         Ui.applyDrawing();
+        glassFocus = "glass".equals(focusStyle());
     }
 
     // MARK: - At power-on

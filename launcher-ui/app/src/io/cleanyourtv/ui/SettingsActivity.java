@@ -205,7 +205,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[26];
+        private final Spring[] pop = new Spring[27];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -508,22 +508,22 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + i * (ROW_H + ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(labels[i], rowRect.left + 30 * k, base, rowLabel);
                 float right = rowRect.right - 30 * k;
                 if (i == MAIN_SLEEP) {
                     // Off, the minutes left, or (dimmed) that it needs the key service.
-                    rowValue.setColor(sleepReady ? blend(0x8CFFFFFF, 0x8C1C1C1E, f) : blend(0x59FFFFFF, 0x591C1C1E, f));
+                    rowValue.setColor(sleepReady ? focusBlend(0x8CFFFFFF, 0x8C1C1C1E, f) : focusBlend(0x59FFFFFF, 0x591C1C1E, f));
                     c.drawText(sleepValue(), right, base, rowValue);
                 } else if (i == 0 || i == 6) {   // 6: TMDB account
-                    rowValue.setColor(blend(0x8CFFFFFF, 0x8C1C1C1E, f));
+                    rowValue.setColor(focusBlend(0x8CFFFFFF, 0x8C1C1C1E, f));
                     // The screensaver's style: ← → change it (shown while focused), OK shows it.
                     String style = styleName(Prefs.screensaverStyle());
                     c.drawText(i == 6 ? account() : f > 0.5f ? "‹  " + style + "  ›" : style, right, base, rowValue);
                 } else {
                     float cw = Symbols.width(getContext(), "chevron_right", 22 * k);
-                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k, blend(0x66FFFFFF, 0x991C1C1E, f));
+                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k, focusBlend(0x66FFFFFF, 0x991C1C1E, f));
                 }
             }
             drawRecs(c, (LIST_TOP + labels.length * (ROW_H + ROW_GAP) + 46) * k);
@@ -557,7 +557,7 @@ public class SettingsActivity extends Activity {
             return y + 78 * k;
         }
 
-        /** List row: no background; focused, white with a shadow (the Apple TV focus). Returns how focused it is. */
+        /** List row: no background; focused, with the selected focus style and a shadow (the Apple TV focus). Returns how focused it is. */
         private float drawRowBackground(Canvas c, int i) {
             float f = Ui.clamp(pop[i].value);
             if (f > 0.01f) {
@@ -569,14 +569,14 @@ public class SettingsActivity extends Activity {
                 shadow.setColor(Ui.alpha(0xFF000000, 0.4f * f));
                 c.drawRoundRect(tmp, r, r, shadow);
                 tmp.offset(0, -10 * k * f);
-                white.setAlpha(Math.round(255 * f));
-                c.drawRoundRect(tmp, r, r, white);
+                Ui.drawFocus(getContext(), c, tmp, r, white, 0xFFF5F5F7, f);
                 rowRect.set(tmp);
             }
             return f;
         }
 
-        private static int blend(int a, int b, float f) {
+        private static int focusBlend(int a, int b, float f) {
+            b = Ui.focusText(b);
             int aa = a >>> 24, ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
             int ba = b >>> 24, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
             return (Math.round(aa + (ba - aa) * f) << 24) | (Math.round(ar + (br - ar) * f) << 16)
@@ -677,10 +677,10 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "pictures", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, drawing, then one row per coin. */
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, drawing, focus, then one row per coin. */
         private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
         // Keep the upstream row indices pinned; insert our switches before the actual coin rows.
-        private static final int STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FIRST_COIN_ROW = DRAWING_ROW + 1;
+        private static final int STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FOCUS_ROW = DRAWING_ROW + 1, FIRST_COIN_ROW = FOCUS_ROW + 1;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -716,6 +716,7 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.sports_title));
             l.add(Strings.get(R.string.stremio_button));
             l.add(Strings.get(R.string.drawing));
+            l.add(Strings.get(R.string.focus_style));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -759,6 +760,7 @@ public class SettingsActivity extends Activity {
             String drawing = Prefs.drawing();
             v[DRAWING_ROW] = Strings.get(drawing.equals("smooth") ? R.string.drawing_smooth
                     : drawing.equals("light") ? R.string.drawing_light : R.string.drawing_auto);
+            v[FOCUS_ROW] = Strings.get(Prefs.glassFocus ? R.string.focus_glass : R.string.focus_solid);
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = FIRST_COIN_ROW; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - FIRST_COIN_ROW));
             v[v.length - 1] = "›";
@@ -887,6 +889,7 @@ public class SettingsActivity extends Activity {
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;
                 case STREMIO_ROW: Prefs.setStremioButton(!Prefs.stremioButton()); return;
+                case FOCUS_ROW: Prefs.setFocusStyle(Prefs.glassFocus ? "solid" : "glass"); return;
                 case DRAWING_ROW: {
                     int at = java.util.Arrays.asList(Prefs.DRAWINGS).indexOf(Prefs.drawing());
                     Prefs.setDrawing(Prefs.DRAWINGS[(at + dir + Prefs.DRAWINGS.length) % Prefs.DRAWINGS.length]);
@@ -1201,8 +1204,8 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(on ? 0xF2FFFFFF : 0x80FFFFFF, on ? INK : 0x801C1C1E, f));
-                rowValue.setColor(locked && place >= 0 ? blend(0x4DFFFFFF, 0x4D1C1C1E, f) : blend(0xB3FFFFFF, 0xB31C1C1E, f));
+                rowLabel.setColor(focusBlend(on ? 0xF2FFFFFF : 0x80FFFFFF, on ? INK : 0x801C1C1E, f));
+                rowValue.setColor(locked && place >= 0 ? focusBlend(0x4DFFFFFF, 0x4D1C1C1E, f) : focusBlend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(TextUtils.ellipsize(app[1], new TextPaint(rowLabel), 520 * k, TextUtils.TruncateAt.END).toString(), rowRect.left + 30 * k, base, rowLabel);
                 String value = live ? liveButtonValue() : order ? shelfOrderValue() : place >= 0 ? "#" + (place + 1)
@@ -1252,11 +1255,11 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
                 c.drawText(pickLabels.get(at), rowRect.left + 30 * k, rowRect.centerY() + Ui.halfCap(rowLabel), rowLabel);
                 if (at == pickCurrent) {
                     float cw = Symbols.width(getContext(), "check", 26 * k);
-                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k, blend(0xFFFFFFFF, INK, f));
+                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k, focusBlend(0xFFFFFFFF, INK, f));
                 }
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
@@ -1279,10 +1282,10 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * pitch) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + rowH * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
                 boolean locked = i == NOW_PLAYING_ROW ? !playingAllowed : i >= FIRST_COIN_ROW && i < labels.length - 1 && !Prefs.quotes();
-                rowValue.setColor(blend(locked ? 0x59FFFFFF : 0xB3FFFFFF, locked ? 0x591C1C1E : 0xB31C1C1E, f));
-                if (locked) rowLabel.setColor(blend(0x73FFFFFF, 0x731C1C1E, f));
+                rowValue.setColor(focusBlend(locked ? 0x59FFFFFF : 0xB3FFFFFF, locked ? 0x591C1C1E : 0xB31C1C1E, f));
+                if (locked) rowLabel.setColor(focusBlend(0x73FFFFFF, 0x731C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(labels[i], rowRect.left + 30 * k, base, rowLabel);
                 c.drawText(values[i], rowRect.right - 30 * k, base, rowValue);
@@ -1311,8 +1314,8 @@ public class SettingsActivity extends Activity {
                 float y = (LIST_TOP + 20 + i * (LIST_ROW_H + LIST_ROW_GAP)) * k;
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
-                rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
-                rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
+                rowLabel.setColor(focusBlend(0xF2FFFFFF, INK, f));
+                rowValue.setColor(focusBlend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 c.drawText(b.name, rowRect.left + 30 * k, base, rowLabel);
                 String value = TextUtils.ellipsize(describe(RemoteKeys.action(b)), new TextPaint(rowValue), 380 * k, TextUtils.TruncateAt.END).toString();

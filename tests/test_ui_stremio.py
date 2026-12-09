@@ -37,7 +37,7 @@ class StremioSource(unittest.TestCase):
     def test_switch_precedes_coins_and_does_not_reindex_preferences(self):
         settings = (SRC / "SettingsActivity.java").read_text(encoding="utf-8")
         self.assertIn("COIN_ROWS = 19;", settings)
-        self.assertIn("STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FIRST_COIN_ROW = DRAWING_ROW + 1", settings)
+        self.assertIn("STREMIO_ROW = COIN_ROWS, DRAWING_ROW = STREMIO_ROW + 1, FOCUS_ROW = DRAWING_ROW + 1, FIRST_COIN_ROW = FOCUS_ROW + 1", settings)
         self.assertLess(settings.index("l.add(Strings.get(R.string.stremio_button))"), settings.index('l.add("Bitcoin")'))
         self.assertIn("Prefs.setCoin(focus - FIRST_COIN_ROW", settings)
         self.assertIn("i >= FIRST_COIN_ROW && i < labels.length - 1", settings)

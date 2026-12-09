@@ -74,8 +74,8 @@ public class SportsActivity extends Activity {
         row.setFocusable(true);
         row.setOnClickListener(click);
         row.setOnFocusChangeListener((view, has) -> {
-            row.setBackground(TvUi.round(has ? TvUi.INK : TvUi.CARD, 18 * k));
-            row.setTextColor(has ? TvUi.BG : TvUi.INK);
+            row.setBackground(has ? TvUi.focus(this, 18 * k) : TvUi.round(TvUi.CARD, 18 * k));
+            row.setTextColor(has ? Ui.focusText(TvUi.BG) : TvUi.INK);
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.bottomMargin = Math.round(16 * k);

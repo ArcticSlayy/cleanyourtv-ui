@@ -93,6 +93,11 @@ final class TvConfig {
                         String.valueOf(city.getDouble("longitude")));
             }
             if (o.has("theme")) Prefs.setTheme(o.getString("theme"));
+            if (o.has("focus_style")) {
+                String style = o.optString("focus_style");
+                if (Prefs.validFocusStyle(style)) Prefs.setFocusStyle(style);
+                else AppLog.w("config.json: focus_style skipped");
+            }
             if (o.has("drawing")) {
                 String drawing = o.optString("drawing");
                 if (Prefs.validDrawing(drawing)) Prefs.setDrawing(drawing);

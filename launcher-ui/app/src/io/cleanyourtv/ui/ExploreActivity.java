@@ -501,8 +501,8 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
     private void styleItem(String id, View item) {
         TextView t = (TextView) item.getTag();
         boolean focused = item.hasFocus(), here = id.equals(current);
-        item.setBackground(focused ? TvUi.round(TvUi.INK, 18 * k) : here ? TvUi.round(0x1FFFFFFF, 18 * k) : null);
-        t.setTextColor(focused ? 0xFF14161A : here ? TvUi.INK : TvUi.DIM);
+        item.setBackground(focused ? TvUi.focus(this, 18 * k) : here ? TvUi.round(0x1FFFFFFF, 18 * k) : null);
+        t.setTextColor(focused ? Ui.focusText(0xFF14161A) : here ? TvUi.INK : TvUi.DIM);
         t.setTypeface(here || focused ? Ui.semibold : Ui.medium);
     }
 
@@ -1086,8 +1086,8 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
         for (int i = 0; i < tabBar.getChildCount(); i++) {
             TextView t = (TextView) tabBar.getChildAt(i);
             boolean focused = t.hasFocus(), here = i == tab;
-            t.setBackground(focused ? TvUi.round(TvUi.INK, 40 * k) : here ? TvUi.round(0x33FFFFFF, 40 * k) : null);
-            t.setTextColor(focused ? 0xFF14161A : here ? TvUi.INK : TvUi.DIM);
+            t.setBackground(focused ? TvUi.focus(this, 40 * k) : here ? TvUi.round(0x33FFFFFF, 40 * k) : null);
+            t.setTextColor(focused ? Ui.focusText(0xFF14161A) : here ? TvUi.INK : TvUi.DIM);
             t.setTypeface(here || focused ? Ui.semibold : Ui.medium);
         }
     }
@@ -2343,8 +2343,8 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
         hero.setFocusable(true);
         hero.setFocusableInTouchMode(true);
         hero.setOnFocusChangeListener((v, has) -> {
-            heroButton.setBackground(TvUi.round(has ? TvUi.INK : 0x33FFFFFF, 40 * k));
-            heroButton.setTextColor(has ? 0xFF14161A : TvUi.INK);
+            heroButton.setBackground(has ? TvUi.focus(this, 40 * k) : TvUi.round(0x33FFFFFF, 40 * k));
+            heroButton.setTextColor(has ? Ui.focusText(0xFF14161A) : TvUi.INK);
         });
         hero.setOnClickListener(v -> {
             if (!heroList.isEmpty()) open((Tmdb.Title) heroList.get(heroAt)[0]);

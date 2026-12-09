@@ -15,6 +15,16 @@ public final class VisualPresetsTest {
         Context context = new Context(new File(args[0]));
         Prefs.init(context);
         SharedPreferences prefs = context.getSharedPreferences("settings", 0);
+        check(Prefs.focusStyle().equals("solid") && !Prefs.glassFocus, "solid default");
+        Prefs.setFocusStyle("glass");
+        check(Prefs.focusStyle().equals("glass") && Prefs.glassFocus, "glass enabled");
+        int focusWrites = prefs.writes;
+        Prefs.setFocusStyle("invalid");
+        check(Prefs.focusStyle().equals("glass") && Prefs.glassFocus && prefs.writes == focusWrites, "invalid style ignored");
+        prefs.edit().putString("focusStyle", "invalid").apply();
+        Prefs.reload();
+        check(Prefs.focusStyle().equals("solid") && !Prefs.glassFocus, "invalid stored style falls back");
+        Prefs.setFocusStyle("glass");  // the visual preset must leave the independent style alone
         for (String key : new String[]{"shelf", "hidden", "inputsOrder", "inputsHidden", "powerOn", "topOfScreen",
                 "city", "language", "screensaver", "tmdbKey", "tile.fixture", "future.unknown"})
             prefs.edit().putString(key, "fixture:" + key).apply();

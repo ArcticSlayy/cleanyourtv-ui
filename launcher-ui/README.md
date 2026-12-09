@@ -132,6 +132,7 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `screensaver_ok` | `true` / `false` | OK on the screensaver opens the title on screen in its app (straight to the title when its link is known, else the app's home); any other key still wakes it, and the caption says so. Off by default: the screensaver then wakes on any key, shows no hint and looks up no links. Also Home Settings, OK on the screensaver opens the title. |
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
+| `focus_style` | `solid`, `glass` | Home Settings → Focus. `solid` (default) keeps the white focus; `glass` gives it a translucent white fill, a bright rim and white text/icons. Best with the dark theme. |
 | `drawing` | `auto`, `smooth`, `light` | Home Settings → Drawing. `auto` (default) uses light drawing before Android 12 or below 3 GiB of usable RAM. `smooth` uses hardware layers on Android 12+ even on low-RAM TVs (more memory, potentially smoother focus); older Android always uses light drawing. `light` saves memory by disabling hardware layers and caching the weather and quotes drawer cards. |
 | `wallpaper` | JSON boolean | Personal Home PNG background, off by default; also Home Settings → Home wallpaper. |
 | `wallpaper_pictures` | array of up to 20 PNG leaf names | Ordered selection delivered via `config.sh --file`; invalid or empty lists use the usual background. |

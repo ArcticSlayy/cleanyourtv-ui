@@ -166,6 +166,31 @@ final class Ui {
         return (Math.round(base * Math.max(0, Math.min(1, a))) << 24) | (color & 0xFFFFFF);
     }
 
+    private static final int GLASS_FOCUS_FILL = 0x38FFFFFF;
+    static final int GLASS_FOCUS_RIM = 0xB3FFFFFF;
+
+    static int focusFill(int solid) { return Prefs.glassFocus ? GLASS_FOCUS_FILL : solid; }
+
+    /** Keep the hierarchy of dimmed values / disabled options, but never dark ink on glass. */
+    static int focusText(int solid) { return Prefs.glassFocus ? (solid | 0x00FFFFFF) : solid; }
+
+    static float focusStroke(Context c) { return 2 * c.getResources().getDisplayMetrics().density; }
+
+    /** The same focus palette as TvUi's drawable, with the canvas spring controlling opacity. */
+    static void drawFocus(Context context, Canvas c, RectF r, float radius, Paint p, int solid, float f) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(alpha(focusFill(solid), f));
+        c.drawRoundRect(r, radius, radius, p);
+        if (Prefs.glassFocus) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(focusStroke(context));
+            p.setColor(alpha(GLASS_FOCUS_RIM, f));
+            c.drawRoundRect(r, radius, radius, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
     static float clamp(float v) {
         return Math.max(0, Math.min(1, v));
     }
