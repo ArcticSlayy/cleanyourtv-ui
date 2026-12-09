@@ -270,6 +270,7 @@
     <string name="save_to_menu">"Save to menu"</string>
     <string name="saved_filter">"Saved filter"</string>
     <string name="saved_to_the_menu">"Saved to the menu"</string>
+    <string name="personal_pictures">"Personal pictures"</string>
     <string name="screensaver">"Screensaver"</string>
     <string name="screensaver_preview">"Screensaver, preview"</string>
     <string name="screensaver_ok_hint">"Press OK to watch on %1$s · any other button to close"</string>

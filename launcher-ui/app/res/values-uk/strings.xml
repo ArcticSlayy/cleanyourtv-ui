@@ -269,6 +269,7 @@
     <string name="save_to_menu">"Зберегти в меню"</string>
     <string name="saved_filter">"Збережений фільтр"</string>
     <string name="saved_to_the_menu">"Збережено в меню"</string>
+    <string name="personal_pictures">"Особисті фотографії"</string>
     <string name="screensaver">"Заставка"</string>
     <string name="screensaver_preview">"Заставка, попередній перегляд"</string>
     <string name="screensaver_ok_hint">"Натисніть OK, щоб дивитися в %1$s · будь-яка інша кнопка закриває"</string>

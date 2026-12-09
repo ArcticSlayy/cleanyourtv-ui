@@ -109,6 +109,19 @@ final class Prefs {
     // Rotation is visit state, not a settings change (HomeActivity otherwise recreates on every visit).
     static void advanceWallpaperIndex(int index) { sp().edit().putInt("wallpaperIndex", Math.max(0, Math.min(WALLPAPER_MAX - 1, index))).apply(); }
     static void setWallpaperIndex(int index) { advanceWallpaperIndex(index); version++; }
+    // Separate from settings: the dream can run in another process on Android 11–12L.
+    @SuppressWarnings("deprecation")
+    private static SharedPreferences dreamPictures() {
+        return app.getSharedPreferences("dreamPictures", Context.MODE_MULTI_PROCESS);
+    }
+    static int dreamPictureIndex(String list) {
+        SharedPreferences p = dreamPictures();
+        return list.equals(p.getString("list", "")) ? Math.max(0, Math.min(WALLPAPER_MAX - 1, p.getInt("index", 0))) : 0;
+    }
+    static void rememberDreamPicture(String list, int index) {
+        dreamPictures().edit().putString("list", list).putInt("index", index).apply();
+    }
+
     static int wallpaperDim() { int n = sp().getInt("wallpaperDim", 60); return n == 40 || n == 80 ? n : 60; }
     static void setWallpaperDim(int dim) { sp().edit().putInt("wallpaperDim", dim).apply(); version++; }
     static String wallpaperFit() { return "fit".equals(sp().getString("wallpaperFit", "fill")) ? "fit" : "fill"; }
@@ -139,12 +152,12 @@ final class Prefs {
     static boolean continueWatching() { return TOP_CONTINUE.equals(topOfScreen()); }
 
     /**
-     * The screensaver: "photos" (the picks, as before), "aurora" (the clock over the sky, without photos) or "google"
+     * The screensaver: "photos" (the picks, as before), "aurora" (clock over the sky), "pictures" (personal PNGs), or "google"
      * (Google TV's own screensaver, which can show a Google Photos album).
      */
     static String screensaverStyle() {
         String v = sp().getString("screensaver", "photos");
-        return "aurora".equals(v) || "google".equals(v) ? v : "photos";
+        return "aurora".equals(v) || "pictures".equals(v) || "google".equals(v) ? v : "photos";
     }
 
     static final String GOOGLE_SCREENSAVER = "com.google.android.apps.tv.dreamx/.service.Backdrop";

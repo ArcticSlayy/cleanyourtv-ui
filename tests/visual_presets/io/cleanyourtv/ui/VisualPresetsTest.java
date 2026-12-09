@@ -57,7 +57,7 @@ class Config {
     static final String LANGUAGE="", TEMPERATURE="", CITY="", LATITUDE="", LONGITUDE="", TMDB_KEY="", TMDB_REGION="", CURRENCY="USD";
     static final boolean SHOW_CRYPTO=false;
 }
-class Ui { static void applyLanguage(Context c) {} }
+class Ui { static void applyLanguage(Context c) {} static float clamp(float x) { return Math.max(0, Math.min(1, x)); } }
 class R { static class bool { static final int dream_alone=1; } }
 class AppLog { static void w(String s) { if (!s.equals("Home wallpaper unavailable; using default background")) throw new AssertionError(s); } }
 class Recent { static void clear(Context c) { throw new AssertionError("Recent mutation"); } }

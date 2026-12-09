@@ -29,7 +29,7 @@ public class Screensaver extends DreamService {
 
     /** The view for the style picked in Settings; the preview in Settings uses it too. */
     static View make(Context c) {
-        return new DreamView(c, Prefs.screensaverStyle().equals("aurora"));
+        return new DreamView(c, Prefs.screensaverStyle());
     }
 
     /** The remote's OK, as the screensaver and its preview read it. */

@@ -676,12 +676,13 @@ public class SettingsActivity extends Activity {
         // MARK: - Home Settings and Remote Buttons
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
-        private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
+        private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "pictures", "google"};
         /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, then one row per coin. */
         private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
+                    : style.equals("pictures") ? Strings.get(R.string.personal_pictures)
                     : style.equals("google") ? Strings.get(R.string.google_photos) : Strings.get(R.string.picks);
         }
 

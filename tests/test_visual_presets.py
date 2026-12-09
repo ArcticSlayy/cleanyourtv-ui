@@ -55,6 +55,31 @@ class WallpaperSource(unittest.TestCase):
         self.assertIn("WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19", read("SettingsActivity.java"))
 
 
+class PictureSlidesSource(unittest.TestCase):
+    def test_style_and_clock_integration(self):
+        settings, dream = read("SettingsActivity.java"), read("DreamView.java")
+        self.assertIn('STYLES = {"photos", "aurora", "pictures", "google"}', settings)
+        self.assertIn('style.equals("pictures") ? Strings.get(R.string.personal_pictures)', settings)
+        self.assertIn("new DreamView(c, Prefs.screensaverStyle())", read("Screensaver.java"))
+        draw = dream.split("protected void onDraw(Canvas canvas)")[1].split("if (running) advance(up);")[0]
+        self.assertIn("if (pictures.draw(canvas, up)) drawCorner(canvas, 1);", draw)
+        self.assertIn("else drawFallback(canvas, up, 1);", draw)
+        self.assertIn("if (pictures != null) return null;", dream.split("private Recs.Pick watchable()")[1])
+        self.assertIn("if (pictures != null) pictures.stop();", dream)
+
+    def test_worker_and_shared_decoder(self):
+        slides = read("PictureSlides.java")
+        self.assertIn("worker.execute(() -> {", slides)
+        self.assertIn("HomeWallpaper.decode(HomeWallpaper.pictureFile(", slides)
+        self.assertIn("current = null;  // one picture only", slides)
+        self.assertIn("current = incoming = null;", slides)
+        self.assertIn("gen != generation", slides)
+        self.assertNotIn("decode(", slides.split("boolean draw(Canvas")[1])
+        prefs = read("Prefs.java")
+        self.assertIn('"dreamPictures", Context.MODE_MULTI_PROCESS', prefs)
+        self.assertNotIn("version++", prefs.split("static void rememberDreamPicture(")[1].split("static int wallpaperDim()")[0])
+
+
 class VisualPresetsBehavior(unittest.TestCase):
     def test_session_and_real_prefs(self):
         self.behavior("VisualPresetsTest", "PASS visual presets")
@@ -64,6 +89,9 @@ class VisualPresetsBehavior(unittest.TestCase):
 
     def test_wallpaper_and_real_prefs(self):
         self.behavior("WallpaperTest", "PASS wallpaper")
+
+    def test_picture_slides_and_real_prefs(self):
+        self.behavior("PictureSlidesTest", "PASS picture slides")
 
     def behavior(self, main, expected):
         home = os.environ.get("JAVA_HOME")
@@ -75,7 +103,8 @@ class VisualPresetsBehavior(unittest.TestCase):
         sources += [ROOT / "tests/remote_health/android/content" / n for n in ("ComponentName.java", "ContentResolver.java")]
         with tempfile.TemporaryDirectory() as out:
             build = subprocess.run([javac, "-encoding", "UTF-8", "-d", out, str(SRC / "Prefs.java"),
-                                    str(SRC / "VisualLookSession.java"), str(SRC / "Spring.java"), str(SRC / "HomeWallpaper.java"), *map(str, sources)],
+                                    str(SRC / "VisualLookSession.java"), str(SRC / "Spring.java"), str(SRC / "HomeWallpaper.java"),
+                                    str(SRC / "PictureSlides.java"), *map(str, sources)],
                                    capture_output=True, text=True, timeout=60)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
             run = subprocess.run([java, "-cp", out, "io.cleanyourtv.ui." + main, out],

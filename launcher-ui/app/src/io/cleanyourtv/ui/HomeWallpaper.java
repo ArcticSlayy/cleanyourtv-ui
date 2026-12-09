@@ -38,10 +38,8 @@ final class HomeWallpaper {
         index = Prefs.wallpaperIndex() % count;
         dim = Prefs.wallpaperDim();
         String name = names[index];
-        File file = new File(TvConfig.dir(context), name);
         try {
-            File root = TvConfig.dir(context).getCanonicalFile();
-            if (!file.getCanonicalFile().getParentFile().equals(root)) throw new IOException();
+            File file = pictureFile(context, name);
             String id = name + ":" + file.lastModified() + ":" + file.length() + ":" + w + ":" + h;
             if (!id.equals(identity) || image == null) {
                 release(); identity = id;
@@ -67,7 +65,16 @@ final class HomeWallpaper {
         }
     }
 
-    private static Bitmap decode(File file, int w, int h) {
+    /** Only private, validated PNG leaf names; both Home and the dream use this boundary. */
+    static File pictureFile(Context context, String name) throws IOException {
+        if (!Prefs.wallpaperName(name)) throw new IOException();
+        File root = TvConfig.dir(context).getCanonicalFile();
+        File file = new File(root, name).getCanonicalFile();
+        if (!root.equals(file.getParentFile())) throw new IOException();
+        return file;
+    }
+
+    static Bitmap decode(File file, int w, int h) {
         if (!file.isFile() || file.length() > 16L * 1024 * 1024) return null;
         try (FileInputStream stream = new FileInputStream(file)) {
             DataInputStream header = new DataInputStream(stream);
@@ -84,7 +91,10 @@ final class HomeWallpaper {
             stream.getChannel().position(0);
             Bitmap bitmap = BitmapFactory.decodeStream(stream, null, options);
             if (bitmap != null && (bitmap.getWidth() > w || bitmap.getHeight() > h
-                    || bitmap.getAllocationByteCount() > MAX_W * MAX_H * 4)) return null;
+                    || bitmap.getAllocationByteCount() > MAX_W * MAX_H * 4 || bitmap.getConfig() != Bitmap.Config.ARGB_8888)) {
+                bitmap.recycle();  // rejected before it ever reached a Canvas
+                return null;
+            }
             return bitmap;
         } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
     }
