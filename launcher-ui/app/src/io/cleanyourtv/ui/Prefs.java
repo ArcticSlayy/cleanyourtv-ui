@@ -134,6 +134,9 @@ final class Prefs {
     /** Optional offline shortcut page. */
     static boolean showSports() { return sp().getBoolean("showSports", false); }
     static void setShowSports(boolean on) { put("showSports", on); }
+
+    static boolean stremioButton() { return sp().getBoolean("stremioButton", false); }
+    static void setStremioButton(boolean on) { put("stremioButton", on); }
     static String sportsItems() { return sp().getString("sportsItems", null); }
     static void setSportsItems(String json) { put("sportsItems", json); }
 

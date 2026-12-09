@@ -205,7 +205,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[24];
+        private final Spring[] pop = new Spring[25];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -677,8 +677,10 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "pictures", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, then one row per coin. */
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, Stremio, then one row per coin. */
         private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
+        // Keep the upstream row indices pinned; insert our switch before the actual coin rows.
+        private static final int STREMIO_ROW = COIN_ROWS, FIRST_COIN_ROW = STREMIO_ROW + 1;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -712,6 +714,7 @@ public class SettingsActivity extends Activity {
             l.add(motionLabel);
             l.add(Strings.get(R.string.home_wallpaper));
             l.add(Strings.get(R.string.sports_title));
+            l.add(Strings.get(R.string.stremio_button));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -751,8 +754,9 @@ public class SettingsActivity extends Activity {
             v[MOTION_ROW] = motionValue;
             v[WALLPAPER_ROW] = onOff(Prefs.wallpaper());
             v[SPORTS_ROW] = onOff(Prefs.showSports());
+            v[STREMIO_ROW] = onOff(Prefs.stremioButton());
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
-            for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
+            for (int i = FIRST_COIN_ROW; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - FIRST_COIN_ROW));
             v[v.length - 1] = "›";
             return v;
         }
@@ -878,9 +882,10 @@ public class SettingsActivity extends Activity {
                 case NOW_PLAYING_ROW:   // shows or hides it; the permission itself comes only from NOW_PLAYING=1
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;
+                case STREMIO_ROW: Prefs.setStremioButton(!Prefs.stremioButton()); return;
                 default:
                     if (!Prefs.quotes()) return;
-                    Prefs.setCoin(focus - COIN_ROWS, !Prefs.coin(focus - COIN_ROWS));
+                    Prefs.setCoin(focus - FIRST_COIN_ROW, !Prefs.coin(focus - FIRST_COIN_ROW));
                     break;
             }
             HomeData.get(getContext()).settingsChanged();
@@ -1266,7 +1271,7 @@ public class SettingsActivity extends Activity {
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + rowH * k);
                 float f = drawRowBackground(c, i);
                 rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
-                boolean locked = i == NOW_PLAYING_ROW ? !playingAllowed : i >= COIN_ROWS && i < labels.length - 1 && !Prefs.quotes();
+                boolean locked = i == NOW_PLAYING_ROW ? !playingAllowed : i >= FIRST_COIN_ROW && i < labels.length - 1 && !Prefs.quotes();
                 rowValue.setColor(blend(locked ? 0x59FFFFFF : 0xB3FFFFFF, locked ? 0x591C1C1E : 0xB31C1C1E, f));
                 if (locked) rowLabel.setColor(blend(0x73FFFFFF, 0x731C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);

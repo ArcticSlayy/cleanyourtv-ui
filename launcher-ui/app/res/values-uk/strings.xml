@@ -529,4 +529,6 @@
     <string name="sports_empty">"Немає доступних налаштованих застосунків чи підключених входів. Установіть застосунок або налаштуйте sports_items."</string>
     <string name="sports_open">"Відкрити спорт"</string>
     <string name="sports_hint">"OK відкриває налаштування спортивних ярликів."</string>
+    <string name="stremio_button">"Кнопка Stremio"</string>
+    <string name="open_in_stremio">"Відкрити в Stremio"</string>
 </resources>

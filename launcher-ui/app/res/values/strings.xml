@@ -521,4 +521,6 @@
     <string name="sports_empty">"No configured apps or connected inputs are available. Install an app or configure sports_items."</string>
     <string name="sports_open">"Open Sports"</string>
     <string name="sports_hint">"OK opens Sports settings."</string>
+    <string name="stremio_button">"Stremio button"</string>
+    <string name="open_in_stremio">"Open in Stremio"</string>
 </resources>
