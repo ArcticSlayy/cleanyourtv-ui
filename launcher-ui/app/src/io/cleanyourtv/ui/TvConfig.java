@@ -172,7 +172,7 @@ final class TvConfig {
             if (o.has("wallpaper_pictures")) {
                 JSONArray a = o.optJSONArray("wallpaper_pictures");
                 List<String> names = new ArrayList<>();
-                if (a != null && a.length() <= 5) for (int i = 0; i < a.length(); i++) {
+                if (a != null && a.length() <= Prefs.WALLPAPER_MAX) for (int i = 0; i < a.length(); i++) {
                     Object name = a.get(i);
                     if (!(name instanceof String) || !Prefs.wallpaperName((String) name)) { names.clear(); break; }
                     if (!names.contains(name)) names.add((String) name);

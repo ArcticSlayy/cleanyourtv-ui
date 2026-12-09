@@ -93,7 +93,7 @@ public class SettingsActivity extends Activity {
                 List<String> names = new ArrayList<>();
                 if (files != null) for (File f : files) names.add(f.getName());
                 Collections.sort(names);
-                List<String> available = names.subList(0, Math.min(5, names.size()));
+                List<String> available = names.subList(0, Math.min(Prefs.WALLPAPER_MAX, names.size()));
                 AlertDialog.Builder picker = new AlertDialog.Builder(this).setTitle(Strings.get(R.string.wallpaper_picture))
                         .setNegativeButton(Strings.get(R.string.back), (p, at) -> showWallpaper());
                 if (available.isEmpty()) picker.setMessage(Strings.get(R.string.wallpaper_empty));

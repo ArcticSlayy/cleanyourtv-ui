@@ -109,7 +109,7 @@ home screen says how to give it.
 
 ## Home wallpaper
 
-Push your own PNG with `launcher-ui/config.sh --file picture.png`, then choose it in Settings → Home Settings → Home wallpaper → Picture (up to five PNG names in alphabetical order). A pushed ordered list can also be specified below. The submenu offers dim, fit/fill, next picture and optional visit-based rotation; no storage permission, timer or network is needed.
+Push your own PNG with `launcher-ui/config.sh --file picture.png`, then choose it in Settings → Home Settings → Home wallpaper → Picture (up to 20 PNG names in alphabetical order). A pushed ordered list can also be specified below. The submenu offers dim, fit/fill, next picture and optional visit-based rotation; no storage permission, timer or network is needed.
 
 A valid enabled picture replaces the pick-following background, with white night typography and neutral smoked glass; cards still show their own artwork. Missing or invalid images and Off restore the normal background. Rotation is instant, with reduced motion or without it. The image is sampled to at most 1280×720 ARGB (about 3.5 MB) on Home open or display resize, not in draw; Home drops its bitmap reference on pause. No bundled images or cross-fade.
 
@@ -133,7 +133,7 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `city` | `{ "name", "latitude", "longitude" }` | The weather and the sunset that turns the theme dark. Without a city there is no weather. |
 | `theme` | `auto`, `light`, `dark` | `auto` is dark from sunset to sunrise. |
 | `wallpaper` | JSON boolean | Personal Home PNG background, off by default; also Home Settings → Home wallpaper. |
-| `wallpaper_pictures` | array of up to five PNG leaf names | Ordered selection delivered via `config.sh --file`; invalid or empty lists use the usual background. |
+| `wallpaper_pictures` | array of up to 20 PNG leaf names | Ordered selection delivered via `config.sh --file`; invalid or empty lists use the usual background. |
 | `wallpaper_dim` | 40, 60 or 80 | Black dim percentage, default 60. |
 | `wallpaper_fit` | `fill` or `fit` | Center crop (default) or letterbox. |
 | `wallpaper_rotate` | JSON boolean | Advance once between Home visits; off by default. |

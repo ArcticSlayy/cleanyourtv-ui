@@ -23,7 +23,7 @@ final class HomeWallpaper {
     private int index, count, dim;
     private final RectF destination = new RectF();
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Set<String> failed = new HashSet<>(); // bounded by the five configured names
+    private final Set<String> failed = new HashSet<>(); // bounded by the configured names (Prefs.WALLPAPER_MAX)
 
     void open(Context context, int w, int h) {
         visible = false;
