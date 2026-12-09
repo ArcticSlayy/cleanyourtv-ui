@@ -613,7 +613,6 @@ final class HomeApps {
                 break;
             case INPUT:
                 intent = inputIntent(a, it);
-                RemoteKeys.rememberInput(a, it.inputId);   // the remote's "next input" goes on from here
                 break;
             case SETTINGS:
                 intent = new Intent().setComponent(new ComponentName(a, SettingsActivity.class));
@@ -641,6 +640,7 @@ final class HomeApps {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             a.startActivity(intent, ActivityOptions.makeScaleUpAnimation(from, x, y, Math.max(w, 1), Math.max(h, 1)).toBundle());
+            if (it.kind == INPUT) RemoteKeys.rememberInput(a, it.inputId);   // the remote's "next input" goes on from here
             if (it.kind == APP) Recent.note(a, it.pkg);   // the shelf's "Last opened first" (#63)
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {

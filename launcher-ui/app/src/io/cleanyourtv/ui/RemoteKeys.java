@@ -190,16 +190,23 @@ final class RemoteKeys {
     }
 
     static void run(Context c, String action) {
-        Intent intent = intent(c, action);
+        String[] inputId = {null};
+        Intent intent = intent(c, action, inputId);
         AppLog.w("remote button -> " + action + (intent == null ? " (not available)" : ""));
         if (intent == null) return;
         try {
             c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (inputId[0] != null) rememberInput(c, inputId[0]);
         } catch (ActivityNotFoundException | SecurityException ignored) {
         }
     }
 
     static Intent intent(Context c, String action) {
+        return intent(c, action, new String[1]);
+    }
+
+    /** Resolve the launch and, for HDMI, the exact input it targets without recording it yet. */
+    private static Intent intent(Context c, String action, String[] inputId) {
         switch (action) {
             case "home":
                 return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(c.getPackageName());
@@ -212,7 +219,7 @@ final class RemoteKeys {
             case "live": {   // Live TV, or the HDMI input picked under Settings > Inputs > Live TV button (#60)
                 HomeApps.Item box = HomeApps.liveButtonInput(c);
                 if (box == null) return HomeApps.liveTv(c);
-                rememberInput(c, box.inputId);   // the remote's "next input" goes on from here
+                inputId[0] = box.inputId;
                 return HomeApps.inputIntent(c, box);
             }
             case INPUTS:   // the TV's inputs panel; with none (Hisense with its stock home off), our drawer on the inputs
@@ -229,10 +236,14 @@ final class RemoteKeys {
                 if (next == null) return null;
                 android.widget.Toast.makeText(c, "HDMI " + next.number + (next.label.equals("HDMI " + next.number) ? "" : " · " + next.label),
                         android.widget.Toast.LENGTH_SHORT).show();
-                return input(c, next.inputId);
+                inputId[0] = next.inputId;
+                return input(next.inputId);
             }
             default:
-                if (action.startsWith("input:")) return input(c, action.substring("input:".length()));
+                if (action.startsWith("input:")) {
+                    inputId[0] = action.substring("input:".length());
+                    return input(inputId[0]);
+                }
                 return launchIntent(c.getPackageManager(), action);
         }
     }
@@ -264,8 +275,7 @@ final class RemoteKeys {
         return true;
     }
 
-    private static Intent input(Context c, String id) {
-        rememberInput(c, id);
+    private static Intent input(String id) {
         return new Intent(Intent.ACTION_VIEW).setDataAndType(TvContract.buildChannelUriForPassthroughInput(id),
                 "vnd.android.cursor.item/channel");
     }
