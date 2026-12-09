@@ -8,6 +8,10 @@ CleanYourTV launcher works the same way (its `config.json` lies over `config.xml
 There are two ways to get it on a TV. Either way, debloat the TV first with
 [CleanYourTV's Quick start](https://github.com/Gathin23/cleanyourtv#quick-start) or keep it as it is: the home screen works on both.
 
+## Reduce motion
+
+Settings → Home Settings → Reduce motion is off by default, independent of Visual presets. On snaps Home and Settings focus to the selected state, skips Home transitions and reorder wiggle, and stops the built-in screensaver's fades, pan, zoom and sky motion. Turn it off to restore the launcher's normal animations.
+
 ## From the release APK
 
 You need ADB (Android's platform-tools) on a computer on the same Wi-Fi as the TV, and the TV with **Network debugging**

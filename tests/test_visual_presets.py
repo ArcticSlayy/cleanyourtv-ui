@@ -42,6 +42,12 @@ class VisualPresetsSource(unittest.TestCase):
 
 class VisualPresetsBehavior(unittest.TestCase):
     def test_session_and_real_prefs(self):
+        self.behavior("VisualPresetsTest", "PASS visual presets")
+
+    def test_reduce_motion_and_real_prefs(self):
+        self.behavior("ReduceMotionTest", "PASS reduce motion")
+
+    def behavior(self, main, expected):
         home = os.environ.get("JAVA_HOME")
         javac = str(Path(home) / "bin/javac") if home else shutil.which("javac")
         java = str(Path(home) / "bin/java") if home else shutil.which("java")
@@ -51,12 +57,12 @@ class VisualPresetsBehavior(unittest.TestCase):
         sources += [ROOT / "tests/remote_health/android/content" / n for n in ("ComponentName.java", "ContentResolver.java")]
         with tempfile.TemporaryDirectory() as out:
             build = subprocess.run([javac, "-encoding", "UTF-8", "-d", out, str(SRC / "Prefs.java"),
-                                    str(SRC / "VisualLookSession.java"), *map(str, sources)],
+                                    str(SRC / "VisualLookSession.java"), str(SRC / "Spring.java"), *map(str, sources)],
                                    capture_output=True, text=True, timeout=60)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
-            run = subprocess.run([java, "-cp", out, "io.cleanyourtv.ui.VisualPresetsTest", out],
+            run = subprocess.run([java, "-cp", out, "io.cleanyourtv.ui." + main, out],
                                  capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            self.assertIn("PASS visual presets", run.stdout)
+            self.assertIn(expected, run.stdout)
 
 if __name__ == "__main__": unittest.main()

@@ -28,8 +28,8 @@ class DrawerSettleTest(unittest.TestCase):
         frame = body(source(), "@Override public void doFrame(long frameTimeNanos) {")
         self.assertIn("settleWhileSliding();", frame)
         call = frame.index("settleWhileSliding();")
-        for step in ("step(tileFocus, dt)", "heroFocus.step(dt)", "step(topFocus, dt)", "step(cardFocus, dt)",
-                     "step(drawerFocus, dt)", "step(statusFocus, dt)", "drawer.step(dt)"):
+        for step in ("step(tileFocus, dt, reduceMotion)", "heroFocus.step(dt, reduceMotion)", "step(topFocus, dt, reduceMotion)", "step(cardFocus, dt, reduceMotion)",
+                     "step(drawerFocus, dt, reduceMotion)", "step(statusFocus, dt, reduceMotion)", "drawer.step(dt, reduceMotion)"):
             self.assertIn(step, frame)
             self.assertLess(call, frame.index(step), step + " runs before settleWhileSliding()")
 

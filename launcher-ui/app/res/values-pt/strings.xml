@@ -481,6 +481,7 @@
     <string name="remote_help_settings_unavailable">Ajustes de acessibilidade indisponíveis. Abra os ajustes da TV e procure Acessibilidade manualmente.</string>
     <string name="remote_help_hint">OK abre a ajuda do controle.</string>
     <string name="focus_glow">Brilho do foco</string>
+    <string name="reduce_motion">Reduzir movimento</string>
     <string name="visual_presets">Visuais</string>
     <string name="preset_night">Noite com brilho</string>
     <string name="preset_daylight">Dia tranquilo</string>

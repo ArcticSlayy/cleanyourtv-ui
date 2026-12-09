@@ -4,9 +4,9 @@ import java.util.Map;
 /** In-memory Android preference boundary, including nullable putString removal. */
 public class SharedPreferences {
     private final Map<String,Object> values = new HashMap<>();
-    public int writes;
+    public int writes, booleanReads;
     public String getString(String k, String d) { return (String) values.getOrDefault(k, d); }
-    public boolean getBoolean(String k, boolean d) { return (boolean) values.getOrDefault(k, d); }
+    public boolean getBoolean(String k, boolean d) { booleanReads++; return (boolean) values.getOrDefault(k, d); }
     public int getInt(String k, int d) { return (int) values.getOrDefault(k, d); }
     public Map<String,?> getAll() { return new HashMap<>(values); }
     public Editor edit() { return new Editor(); }

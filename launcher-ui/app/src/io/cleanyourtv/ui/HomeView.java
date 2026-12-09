@@ -861,22 +861,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lastNanos = frameTimeNanos;
         long up = SystemClock.uptimeMillis();
 
+        boolean reduceMotion = Prefs.reduceMotion();
         settleWhileSliding();
-        boolean tilesMoving = step(tileFocus, dt);
+        boolean tilesMoving = step(tileFocus, dt, reduceMotion);
         boolean topReorderFrame = reorderTop && reorderAnim;   // a round button moving: the top redraws, not the shelf
         if (reorderAnim) {
-            boolean moving = stepReorder(dt, up);
+            boolean moving = stepReorder(dt, up, reduceMotion);
             if (!topReorderFrame) tilesMoving |= moving;
         }
-        boolean statusMoving = step(statusFocus, dt);
-        boolean heroMoving = heroFocus.step(dt);
-        boolean topMoving = step(topFocus, dt) | topReorderFrame, cardsMoving = step(cardFocus, dt);
+        boolean statusMoving = step(statusFocus, dt, reduceMotion);
+        boolean heroMoving = heroFocus.step(dt, reduceMotion);
+        boolean topMoving = step(topFocus, dt, reduceMotion) | topReorderFrame, cardsMoving = step(cardFocus, dt, reduceMotion);
         if (topMoving) status.invalidate();
-        heroMoving |= topMoving | cardsMoving | step(watchFocus, dt);
-        boolean drawerItemsMoving = step(drawerFocus, dt);
-        boolean gridMoving = step(gridFocus, dt) | scroll.step(dt);
-        boolean drawerMoving = drawer.step(dt);
-        boolean sheetMoving = sheet.step(dt);
+        heroMoving |= topMoving | cardsMoving | step(watchFocus, dt, reduceMotion);
+        boolean drawerItemsMoving = step(drawerFocus, dt, reduceMotion);
+        boolean gridMoving = step(gridFocus, dt, reduceMotion) | scroll.step(dt, reduceMotion);
+        boolean drawerMoving = drawer.step(dt, reduceMotion);
+        boolean sheetMoving = sheet.step(dt, reduceMotion);
         boolean toastFading = tickToast(up);
         boolean heroFading = tickHeroFade(up);
         boolean bgFading = tickBackgroundFade(up);
@@ -923,9 +924,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         Choreographer.getInstance().postFrameCallback(this);
     }
 
-    private static boolean step(Spring[] springs, float dt) {
+    private static boolean step(Spring[] springs, float dt, boolean reduceMotion) {
         boolean moving = false;
-        for (Spring s : springs) moving |= s.step(dt);
+        for (Spring s : springs) moving |= s.step(dt, reduceMotion);
         return moving;
     }
 
@@ -1167,7 +1168,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     /** Advances the day ⇄ night transition; true while it runs. */
     private boolean tickNight(long up) {
         if (nightAt == 0) return false;
-        float t = Ui.clamp((up - nightAt) / NIGHT_MS), to = nightTarget ? 1 : 0;
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp((up - nightAt) / NIGHT_MS), to = nightTarget ? 1 : 0;
         night = nightFrom + (to - nightFrom) * t * t * (3 - 2 * t);
         if (t >= 1) {
             night = to;
@@ -1269,7 +1270,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private static float fadeEase(long start, long up, float duration) {
-        float t = Ui.clamp((up - start) / duration);
+        float t = Prefs.reduceMotion() ? 1 : Ui.clamp((up - start) / duration);
         return t * t * (3 - 2 * t);
     }
 
@@ -1564,7 +1565,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float cap = clock ? playingClockCap : playingTabCap, gap = cap * 0.6f;
             float base = clock ? L_QUOTES_BASE * k : (L_TABBAR_TOP + L_TABBAR_H / 2) * k + cap / 2;
             float x = clock ? MARGIN * k : right - playingTabWidth - gap - NowPlaying.barsWidth(cap);
-            NowPlaying.drawBars(c, x, base, cap, text, SystemClock.uptimeMillis() < barsUntil, barRect);
+            NowPlaying.drawBars(c, x, base, cap, text, !Prefs.reduceMotion() && SystemClock.uptimeMillis() < barsUntil, barRect);
             c.drawText(line, x + NowPlaying.barsWidth(cap) + gap, base, text);
             text.setColor(textColor);
             return;
@@ -2346,7 +2347,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private void drawToast(Canvas c) {
         if (toast == null) return;
         float age = (SystemClock.uptimeMillis() - toastAt) / 1000f;
-        float a = Math.min(Ui.clamp(age / 0.3f), Ui.clamp((TOAST_MS / 1000f - age) / 0.4f));
+        float a = Prefs.reduceMotion() ? 1 : Math.min(Ui.clamp(age / 0.3f), Ui.clamp((TOAST_MS / 1000f - age) / 0.4f));
         if (a <= 0) return;
         float padX = 28 * k, padY = 18 * k, icon = 26 * k, iconW = Symbols.width(getContext(), "bell", icon);
         float tw = toast.getWidth() + iconW + 16 * k, th = toast.getHeight();
@@ -3198,10 +3199,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     }
     /** One frame of the move: the slides, the lift and the wiggle. Returns true while any of them moves. */
-    private boolean stepReorder(float dt, long up) {
-        boolean moving = step(tileSlide, dt) | step(topSlide, dt) | moveLift.step(dt);
+    private boolean stepReorder(float dt, long up, boolean reduceMotion) {
+        boolean moving = step(tileSlide, dt, reduceMotion) | step(topSlide, dt, reduceMotion) | moveLift.step(dt, reduceMotion);
         if (reordering || moveLift.value > 0.001f) {
-            wiggle = WIGGLE_DEG * (float) Math.sin((up - reorderAt) * (2 * Math.PI / WIGGLE_MS));
+            wiggle = reduceMotion ? 0 : WIGGLE_DEG * (float) Math.sin((up - reorderAt) * (2 * Math.PI / WIGGLE_MS));
             moving = true;
         } else {
             wiggle = 0;

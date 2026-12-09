@@ -27,6 +27,7 @@ final class Prefs {
 
     static void init(Context c) {
         app = c.getApplicationContext();
+        motionVersion = -1;
         Ui.applyLanguage(app);   // the language picked on the TV, now that it can be read
         fixDreamComponent();
     }
@@ -72,6 +73,22 @@ final class Prefs {
     }
 
     static void setTheme(String v) { put("theme", v); }
+
+    // Read once per settings version, not once per spring or fade in the drawing loops.
+    private static int motionVersion = -1;
+    private static boolean motionReduced;
+
+    static boolean reduceMotion() {
+        if (app == null) return false;
+        int current = version;
+        if (motionVersion != current) {
+            motionReduced = sp().getBoolean("reduceMotion", false);
+            motionVersion = current;
+        }
+        return motionReduced;
+    }
+
+    static void setReduceMotion(boolean on) { put("reduceMotion", on); }
 
     /** Optional focus halo; off by default so existing TVs keep the same rendering. */
     static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
@@ -174,6 +191,7 @@ final class Prefs {
     static void reload() {
         if (app == null) return;
         app.getSharedPreferences("settings", Context.MODE_MULTI_PROCESS);
+        motionVersion = -1;   // the other process has its own version counter
         Ui.applyLanguage(app);
     }
 

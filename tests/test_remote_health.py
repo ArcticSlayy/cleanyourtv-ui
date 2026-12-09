@@ -22,7 +22,7 @@ class RemoteHelpSource(unittest.TestCase):
         labels = settings.split("private String[] settingLabels() {")[1].split("return l.toArray")[0]
         adds = re.findall(r"l\.add\(([^;]*)\);", labels)
         self.assertEqual(adds.index("Strings.get(R.string.remote_help)"), int(rows["REMOTE_HELP_ROW"]))
-        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["PRESETS_ROW"]) + 1)
+        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["MOTION_ROW"]) + 1)
         self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
         self.assertIn("if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];", settings)
         self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == settingLabels().length - 1) return;", settings)

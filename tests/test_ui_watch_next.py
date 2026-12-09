@@ -136,7 +136,7 @@ class HomeScreen(unittest.TestCase):
         card = method(self.view, "    private void drawWatchCard(Canvas c, int i) {")
         self.assertIn("it.progress()", card)
         self.assertIn("heroChanged |= aim(watchFocus, !sheetOpen && zone == Z_WATCH ? watchIndex : -1, snap);", self.view)
-        self.assertIn("step(watchFocus, dt)", self.view)
+        self.assertIn("step(watchFocus, dt, reduceMotion)", self.view)
 
 
 class Settings(unittest.TestCase):

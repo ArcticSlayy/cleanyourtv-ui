@@ -140,7 +140,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[21];
+        private final Spring[] pop = new Spring[22];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -156,6 +156,8 @@ public class SettingsActivity extends Activity {
         private static final String ORDER_ROW = "#order";
         private String liveButtonText;   // that row's value, read again after a change (the TV's inputs are a system call)
         private int liveButtonAt;
+        private int motionTextVersion;
+        private String motionLanguage, motionLabel, motionValue, motionSummary;
         private int pickFor, pickCurrent, pickScroll, keysScroll;   // pickFor: the remote button (index + 1)
         private static final int PICK_CITY = 0, PICK_SLEEP = -1;   // PICK_SLEEP: Sleep Timer's choices
         /** Main menu: the Sleep Timer row, just above TV Settings (the last row). */
@@ -264,6 +266,10 @@ public class SettingsActivity extends Activity {
                     return row < names.length ? names[row] : "";
                 }
                 case HOME_SETTINGS: {
+                    if (row == MOTION_ROW) {
+                        refreshMotionText();
+                        return motionSummary;
+                    }
                     String[] labels = settingLabels(), values = settingValues();
                     if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];
                     return row < labels.length ? labels[row] + ", " + values[row] + (row == NOW_PLAYING_ROW ? ". " + playingHint() : "") : "";
@@ -399,9 +405,10 @@ public class SettingsActivity extends Activity {
             float dt = lastNanos == 0 ? 1 / 60f : Math.min(0.05f, (now - lastNanos) / 1e9f);
             lastNanos = now;
             boolean moving = false;
+            boolean reduceMotion = Prefs.reduceMotion();
             for (int i = 0; i < pop.length; i++) {
                 pop[i].target = i == focus && i < rowCount() ? 1 : 0;
-                moving |= pop[i].step(dt);
+                moving |= pop[i].step(dt, reduceMotion);
             }
             // Frames only while a focus spring moves; whatever changes the screen calls invalidate(), which starts them again.
             if (running && moving && !framePending) {
@@ -409,7 +416,7 @@ public class SettingsActivity extends Activity {
                 Choreographer.getInstance().postFrameCallback(this);
             }
             if (!moving) lastNanos = 0;   // the first frame after a rest steps 1/60 s, not the 50 ms cap
-            skySeconds += dt;
+            if (!reduceMotion) skySeconds += dt;
             long up = SystemClock.uptimeMillis();
             if (up - lastSky >= 100) {
                 lastSky = up;
@@ -605,8 +612,8 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, COIN_ROWS = 16;
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, then one row per coin. */
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, COIN_ROWS = 17;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -635,6 +642,8 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.focus_glow));
             l.add(Strings.get(R.string.remote_help));
             l.add(Strings.get(R.string.visual_presets));
+            refreshMotionText();
+            l.add(motionLabel);
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -671,10 +680,21 @@ public class SettingsActivity extends Activity {
             v[GLOW_ROW] = onOff(Prefs.focusGlow());
             v[REMOTE_HELP_ROW] = "›";
             v[PRESETS_ROW] = "›";
+            v[MOTION_ROW] = motionValue;
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
             v[v.length - 1] = "›";
             return v;
+        }
+
+        /** Share the cached localized label, value and spoken summary until the setting or language changes. */
+        private void refreshMotionText() {
+            if (motionSummary != null && motionTextVersion == Prefs.version && Ui.language.equals(motionLanguage)) return;
+            motionLabel = Strings.get(R.string.reduce_motion);
+            motionValue = onOff(Prefs.reduceMotion());
+            motionSummary = motionLabel + ", " + motionValue;
+            motionTextVersion = Prefs.version;
+            motionLanguage = Ui.language;
         }
 
         /** On or Off where the listener was allowed (NOW_PLAYING=1); Not allowed otherwise, and OK does nothing (#67). */
@@ -782,6 +802,9 @@ public class SettingsActivity extends Activity {
                     return;
                 case QUOTES_ROW: Prefs.setQuotes(!Prefs.quotes()); break;
                 case GLOW_ROW: Prefs.setFocusGlow(!Prefs.focusGlow()); break;
+                case MOTION_ROW:
+                    Prefs.setReduceMotion(!Prefs.reduceMotion());
+                    return;
                 case NOW_PLAYING_ROW:   // shows or hides it; the permission itself comes only from NOW_PLAYING=1
                     if (playingAllowed) Prefs.setNowPlaying(!Prefs.nowPlaying());
                     return;
