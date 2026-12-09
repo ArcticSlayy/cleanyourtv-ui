@@ -16,10 +16,20 @@ public class App extends Application {
 
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_MODERATE || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+            HomeWallpaper.trimLoaded(true);
+        } else if (level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_LOW) {
+            HomeWallpaper.trimLoaded(false);
+        }
         if (level < TRIM_MEMORY_UI_HIDDEN) return;
         Images.trim();
         Tmdb.trimMemory();
         Recs.trimLoaded();
         WatchArt.trimLoaded();
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        HomeWallpaper.trimLoaded(true);
     }
 }

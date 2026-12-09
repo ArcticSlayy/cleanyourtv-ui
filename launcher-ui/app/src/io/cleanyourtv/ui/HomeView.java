@@ -114,13 +114,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private final Activity activity;
     private final Scene scene = new Scene();
-    private final HomeWallpaper wallpaper = new HomeWallpaper();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final HomeWallpaper wallpaper = new HomeWallpaper(handler, this::onWallpaperReady);
     private boolean wallpaperGlass;
     private final HomeData data;
     private final Recs recs;
     private final NowPlaying.Watch playing;   // what an app plays, in the quotes' place (#67)
     private final Click click;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     /** The background follows the focused pick once it has been there this long (see bgFollow). */
     private static final long BG_FOLLOW_MS = 500;
     private final SharedPreferences ui;
@@ -640,6 +640,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     void destroy() {
         pause();
+        wallpaper.destroy();
         watchArt.close();
         try {
             if (launcherApps != null) launcherApps.unregisterCallback(packages);
@@ -1292,6 +1293,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void openWallpaper() {
         wallpaper.open(getContext(), w, h);
+        syncWallpaperGlass();
+    }
+
+    private void onWallpaperReady() {
+        if (!running) return;
+        syncWallpaperGlass();
+        if (wallpaper.active()) handler.removeCallbacks(bgFollow);
+        invalidateAll();
+    }
+
+    private void syncWallpaperGlass() {
         if (wallpaper.active() || wallpaperGlass) {
             // Personal image owns the sky; glass uses a neutral dark tint, never the hidden pick.
             bgFrom = bgTo = null;
