@@ -24,7 +24,7 @@ class VisualPresetsSource(unittest.TestCase):
         self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
         self.assertIn('v[PRESETS_ROW] = "›";', settings)
         self.assertIn("if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];", settings)
-        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == settingLabels().length - 1) return;", settings)
+        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == SPORTS_ROW || focus == settingLabels().length - 1) return;", settings)
         route = settings.split("screen == HOME_SETTINGS && focus == PRESETS_ROW) {")[1].split("} else")[0]
         self.assertIn("new VisualPresets(activity, this::invalidate)", route)
         pause = settings.split("void onPause() {")[1].split("super.onPause();")[0]
@@ -52,7 +52,7 @@ class WallpaperSource(unittest.TestCase):
         self.assertNotIn("decode", draw)
         self.assertNotIn("Prefs.", draw)
         self.assertIn("Prefs.advanceWallpaperIndex(", wallpaper)
-        self.assertIn("WALLPAPER_ROW = 17, COIN_ROWS = 18", read("SettingsActivity.java"))
+        self.assertIn("WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19", read("SettingsActivity.java"))
 
 
 class VisualPresetsBehavior(unittest.TestCase):

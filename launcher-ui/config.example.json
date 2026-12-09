@@ -21,6 +21,7 @@
   "theme": "auto",
   "wallpaper": false,
   "focus_glow": false,
+  "show_sports": false,
   "top_of_screen": "picks",
   "temperature": "C",
   "clock": "auto",

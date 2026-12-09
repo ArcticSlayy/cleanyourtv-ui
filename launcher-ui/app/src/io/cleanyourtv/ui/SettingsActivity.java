@@ -49,9 +49,31 @@ import java.util.concurrent.Executors;
  */
 public class SettingsActivity extends Activity {
     private SettingsView view;
-    private AlertDialog remoteHelp, wallpaperDialog;
+    private AlertDialog remoteHelp, wallpaperDialog, sportsDialog;
     private VisualPresets visualPresets;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
+
+    private void showSports() {
+        if (sportsDialog != null) sportsDialog.dismiss();
+        boolean enabled = Prefs.showSports();
+        String toggle = Strings.get(R.string.sports_title) + ", " + SettingsView.onOff(enabled);
+        String[] rows = enabled ? new String[] {toggle, Strings.get(R.string.sports_open)} : new String[] {toggle};
+        sportsDialog = new AlertDialog.Builder(this).setTitle(Strings.get(R.string.sports_title))
+                .setItems(rows, (d, which) -> {
+                    if (which == 0) {
+                        Prefs.setShowSports(!Prefs.showSports());
+                        view.invalidate();
+                        showSports();
+                    } else if (Prefs.showSports()) {
+                        try {
+                            startActivity(new Intent(this, SportsActivity.class));
+                        } catch (RuntimeException e) {
+                            AppLog.w("sports page unavailable");
+                            Toast.makeText(this, Strings.get(R.string.sports_unavailable), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }).setNegativeButton(Strings.get(R.string.close), null).show();
+    }
 
     private void showWallpaper() {
         if (wallpaperDialog != null) wallpaperDialog.dismiss();
@@ -123,6 +145,7 @@ public class SettingsActivity extends Activity {
             remoteHelp = null;
         }
         if (wallpaperDialog != null) { wallpaperDialog.dismiss(); wallpaperDialog = null; }
+        if (sportsDialog != null) { sportsDialog.dismiss(); sportsDialog = null; }
         if (visualPresets != null) {
             visualPresets.close();
             visualPresets = null;
@@ -182,7 +205,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[23];
+        private final Spring[] pop = new Spring[24];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -654,8 +677,8 @@ public class SettingsActivity extends Activity {
 
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
-        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, COIN_ROWS = 18;
+        /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, wallpaper, sports, then one row per coin. */
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, SPORTS_ROW = 18, COIN_ROWS = 19;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -687,6 +710,7 @@ public class SettingsActivity extends Activity {
             refreshMotionText();
             l.add(motionLabel);
             l.add(Strings.get(R.string.home_wallpaper));
+            l.add(Strings.get(R.string.sports_title));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -725,6 +749,7 @@ public class SettingsActivity extends Activity {
             v[PRESETS_ROW] = "›";
             v[MOTION_ROW] = motionValue;
             v[WALLPAPER_ROW] = onOff(Prefs.wallpaper());
+            v[SPORTS_ROW] = onOff(Prefs.showSports());
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
             v[v.length - 1] = "›";
@@ -807,7 +832,7 @@ public class SettingsActivity extends Activity {
                 Prefs.setButton(b.id, appPkgs.get(next));
                 return;
             }
-            if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == settingLabels().length - 1) return;
+            if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == SPORTS_ROW || focus == settingLabels().length - 1) return;
             switch (focus) {
                 case 0: {
                     int at = java.util.Arrays.asList(LANGUAGES).indexOf(Prefs.language());
@@ -1251,6 +1276,7 @@ public class SettingsActivity extends Activity {
             float hy = (LIST_TOP + 20 + labels.length * pitch + 36) * k;
             String hintText = focus == REMOTE_HELP_ROW ? Strings.get(R.string.remote_help_hint)
                     : focus == PRESETS_ROW ? Strings.get(R.string.preset_hint)
+                    : focus == SPORTS_ROW ? Strings.get(R.string.sports_hint)
                     : focus == NOW_PLAYING_ROW ? playingHint()
                     : Strings.get(focus == POWER_ON_ROW ? R.string.power_on_hint : R.string.ok_or_the_arrows_change_the_value);
             c.drawText(TextUtils.ellipsize(hintText, new TextPaint(hint), (LIST_R - LIST_X - 30) * k, TextUtils.TruncateAt.END).toString(),
@@ -1319,6 +1345,9 @@ public class SettingsActivity extends Activity {
             } else if (screen == HOME_SETTINGS && focus == REMOTE_HELP_ROW) {
                 if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
                 activity.remoteHelp = RemoteHelp.show(activity);
+                return;
+            } else if (screen == HOME_SETTINGS && focus == SPORTS_ROW) {
+                activity.showSports();
                 return;
             } else if (screen == HOME_SETTINGS && focus == WALLPAPER_ROW) {
                 activity.showWallpaper();

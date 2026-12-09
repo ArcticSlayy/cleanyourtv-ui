@@ -22,10 +22,10 @@ class RemoteHelpSource(unittest.TestCase):
         labels = settings.split("private String[] settingLabels() {")[1].split("return l.toArray")[0]
         adds = re.findall(r"l\.add\(([^;]*)\);", labels)
         self.assertEqual(adds.index("Strings.get(R.string.remote_help)"), int(rows["REMOTE_HELP_ROW"]))
-        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["WALLPAPER_ROW"]) + 1)
+        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["SPORTS_ROW"]) + 1)
         self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
         self.assertIn("if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];", settings)
-        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == settingLabels().length - 1) return;", settings)
+        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == SPORTS_ROW || focus == settingLabels().length - 1) return;", settings)
         self.assertIn("case HOME_SETTINGS: return settingLabels().length;", settings)
         self.assertIn("@Override public void click(int id) { activate(); }", settings)
         route = settings.split("screen == HOME_SETTINGS && focus == REMOTE_HELP_ROW) {")[1].split("} else")[0]

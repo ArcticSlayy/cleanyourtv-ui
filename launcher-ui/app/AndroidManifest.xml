@@ -168,6 +168,13 @@
             android:theme="@style/CleanYourTV.Home" />
 
         <activity
+            android:name=".SportsActivity"
+            android:process=":home"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/CleanYourTV.Home" />
+
+        <activity
             android:name=".ServicesActivity"
             android:process=":home"
             android:exported="false"

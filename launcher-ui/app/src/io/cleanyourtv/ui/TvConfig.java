@@ -69,6 +69,10 @@ final class TvConfig {
         if (text == null) return false;
         try {
             JSONObject o = new JSONObject(text);
+            if (o.has("show_sports") && !(o.get("show_sports") instanceof Boolean)) {
+                throw new IllegalArgumentException("show_sports must be a boolean");
+            }
+            if (o.has("sports_items")) SportsConfig.parse(o.get("sports_items"));
             if (o.has("focus_glow") && !(o.get("focus_glow") instanceof Boolean)) {
                 throw new IllegalArgumentException("focus_glow must be a boolean");
             }
@@ -182,6 +186,8 @@ final class TvConfig {
                 Prefs.setWallpaperDim(n == 40 || n == 80 ? (int) n : 60);
             }
             if (o.has("wallpaper_fit")) Prefs.setWallpaperFit("fit".equals(o.get("wallpaper_fit")) ? "fit" : "fill");
+            if (o.has("sports_items")) Prefs.setSportsItems(o.getJSONArray("sports_items").toString());
+            if (o.has("show_sports")) Prefs.setShowSports(o.getBoolean("show_sports"));
             AppLog.w("config.json applied");
             return true;
         } catch (Exception e) {

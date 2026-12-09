@@ -138,6 +138,8 @@ logged, never guessed. [`config.example.json`](config.example.json) has them all
 | `wallpaper_fit` | `fill` or `fit` | Center crop (default) or letterbox. |
 | `wallpaper_rotate` | JSON boolean | Advance once between Home visits; off by default. |
 | `focus_glow` | `true` / `false` | Optional artwork-colored focus halo on the shelf, All Apps and picks. Off by default; also Home Settings → Focus glow. |
+| `show_sports` | JSON boolean | Offline Sports shortcuts, off by default; enable and open in Home Settings → Sports shortcuts. Each app owns its content. |
+| `sports_items` | array of up to 12 `{ "label", "action" }` objects | App package names or explicit connected passthrough `input:<id>` only. Labels up to 48 characters; duplicate actions rejected. Missing list uses built-in shortcuts; empty list stays empty. |
 | `top_of_screen` | `picks`, `continue` | The top of the home screen: TMDB's picks (default) or Continue Watching, which needs `READ_TV_LISTINGS` (see Continue Watching above). Also Home Settings → Top of the screen. |
 | `temperature` | `auto`, `C`, `F` | |
 | `clock` | `auto`, `24h`, `12h` | |

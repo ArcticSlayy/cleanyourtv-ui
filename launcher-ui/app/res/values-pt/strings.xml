@@ -502,4 +502,12 @@
     <string name="wallpaper_empty">"Nenhuma imagem PNG foi enviada."</string>
     <string name="ok_to_search_again">"OK para buscar de novo."</string>
     <string name="try_again_later">"tente de novo depois."</string>
+    <string name="sports_title">"Atalhos de esportes"</string>
+    <string name="sports_description">"Apenas atalhos — sem placares ao vivo ou programação. Cada app gerencia a disponibilidade, o idioma e as assinaturas."</string>
+    <string name="sports_input">"Abrir entrada de TV configurada"</string>
+    <string name="sports_app">"Abrir app — escolha os esportes no app"</string>
+    <string name="sports_unavailable">"Este atalho não está mais disponível."</string>
+    <string name="sports_empty">"Nenhum app configurado ou entrada conectada está disponível. Instale um app ou configure sports_items."</string>
+    <string name="sports_open">"Abrir esportes"</string>
+    <string name="sports_hint">"OK abre as configurações de esportes."</string>
 </resources>

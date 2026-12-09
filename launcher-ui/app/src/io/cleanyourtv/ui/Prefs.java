@@ -116,6 +116,12 @@ final class Prefs {
     static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
     static void setFocusGlow(boolean on) { put("focusGlow", on); }
 
+    /** Optional offline shortcut page. */
+    static boolean showSports() { return sp().getBoolean("showSports", false); }
+    static void setShowSports(boolean on) { put("showSports", on); }
+    static String sportsItems() { return sp().getString("sportsItems", null); }
+    static void setSportsItems(String json) { put("sportsItems", json); }
+
     static final String TOP_PICKS = "picks", TOP_CONTINUE = "continue";
 
     /**
