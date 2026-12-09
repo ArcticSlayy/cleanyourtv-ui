@@ -74,6 +74,22 @@ class PowerOnTest(unittest.TestCase):
         self.assertLess(live.index("if (a == null) {"), live.index("HomeApps.open("))
         self.assertIn("HomeApps.LIVE_TV", live)
 
+    def test_live_uses_the_buttons_input_if_available(self):
+        live = block(self.power, "private static void openLive()")
+        self.assertLess(live.index("waiting = null;"), live.index("HomeApps.liveButtonInput(a)"))
+        self.assertRegex(live, r"if \(input != null\) \{\s*AppLog\.w\([^;]+;\s*openInput\(a, input, from\);\s*return;\s*\}")
+        self.assertLess(live.index("openInput(a, input, from);"), live.index("HomeApps.LIVE_TV"))
+        self.assertIn("HomeApps.open(a, item, from,", live)
+
+    def test_input_is_remembered_only_after_a_successful_launch(self):
+        opened = block(self.power, "private static void openInput(")
+        self.assertIn("HomeApps.inputIntent(a, input)", opened)
+        self.assertLess(opened.index("if (intent == null) return;"), opened.index("a.startActivity("))
+        self.assertIn("Intent.FLAG_ACTIVITY_NEW_TASK", opened)
+        self.assertLess(opened.index("a.startActivity("), opened.index("RemoteKeys.rememberInput(a, input.inputId)"))
+        self.assertLess(opened.index("RemoteKeys.rememberInput(a, input.inputId)"), opened.index("catch (ActivityNotFoundException | SecurityException"))
+        self.assertEqual(self.power.count("RemoteKeys.rememberInput("), 1)
+
     def test_home_only_right_after_it_showed(self):
         self.assertIn("HOME_GRAB_MS = 5_000", self.power)
         paused = block(self.power, "static void paused(Activity a)")
