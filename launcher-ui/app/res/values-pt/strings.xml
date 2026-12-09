@@ -502,6 +502,7 @@
     <string name="wallpaper_empty">"Nenhuma imagem PNG foi enviada."</string>
     <string name="ok_to_search_again">"OK para buscar de novo."</string>
     <string name="try_again_later">"tente de novo depois."</string>
+    <string name="sports_button">"Esportes"</string>
     <string name="sports_title">"Atalhos de esportes"</string>
     <string name="sports_description">"Apenas atalhos — sem placares ao vivo ou programação. Cada app gerencia a disponibilidade, o idioma e as assinaturas."</string>
     <string name="sports_input">"Abrir entrada de TV configurada"</string>

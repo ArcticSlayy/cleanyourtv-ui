@@ -24,7 +24,31 @@ class SportsSource(unittest.TestCase):
         self.assertEqual(activity.get(ANDROID + "exported"), "false")
         self.assertEqual(activity.get(ANDROID + "process"), ":home")
         self.assertFalse(activity.findall("intent-filter"))
-        self.assertNotIn("Sports", read("HomeView.java"))
+        self.assertNotIn("Sports", read("HomeView.java"), "no Sports-only index or navigation path")
+
+    def test_home_top_action_uses_shared_order_and_is_optional(self):
+        apps = read("HomeApps.java")
+        self.assertIn('TOP_SPORTS = "sports"', apps)
+        self.assertIn("TOP_SETTINGS, TOP_SPORTS, TOP_STORE", apps)
+        self.assertIn("static final int MAX_TOP = TOP_ALL.size();", apps)
+        keys = apps.split("static List<String> topButtonKeys() {")[1].split("\n    }")[0]
+        self.assertIn("TOP_ALL.contains(key)", keys)
+        self.assertIn("for (String key : TOP_ALL)", keys)
+        top = apps.split("static List<Item> topButtons(Context c) {")[1].split("\n    }")[0]
+        self.assertIn("for (String key : topButtonKeys())", top)
+        sports = top.split("case TOP_SPORTS:")[1].split("break;")[0]
+        self.assertIn('if (Prefs.showSports()) items.add(action(SPORTS, key, Strings.get(R.string.sports_button), "live_tv"));', sports)
+        launch = apps.split("case SPORTS:")[1].split("break;")[0]
+        self.assertIn("if (!Prefs.showSports()) return false;", launch)
+        self.assertIn("new ComponentName(a, SportsActivity.class)", launch)
+        view = read("HomeView.java")
+        for wiring in ("lightButtons.addAll(HomeApps.topButtons(null))", "HomeApps.topButtons(c)",
+                       "it = lightButtons.get(topIndex - 3)", "lightButtons.get(i).symbol",
+                       "String label = lightButtons.get(i).label", "Math.min(2 + lightButtons.size(), topIndex",
+                       "i < 3 + lightButtons.size(); i++) out.add(a11yId(Z_TOP, i))",
+                       "if (i >= 3) return label(lightButtons, i - 3)",
+                       "Prefs.setTopButtons(VisibleOrder.replace(HomeApps.topButtonKeys(), shown))"):
+            self.assertIn(wiring, view)
 
     def test_settings_entry_and_toggle(self):
         s = read("SettingsActivity.java")
@@ -81,7 +105,7 @@ class SportsSource(unittest.TestCase):
         self.assertIn("if (items.isEmpty())", a)
         self.assertEqual(a.count("SportsTargets.open("), 1)
         self.assertNotIn("startActivity(", a)
-        keys = set(re.findall(r"R.string.(sports_\w+)", a + read("SettingsActivity.java")))
+        keys = set(re.findall(r"R.string.(sports_\w+)", a + read("SettingsActivity.java") + read("HomeApps.java")))
         for locale in ("values", "values-pt", "values-uk"):
             entries = ET.parse(UI / "app/res" / locale / "strings.xml").getroot()
             self.assertLessEqual(keys, {e.attrib.get("name") for e in entries})

@@ -63,6 +63,8 @@ final class HomeApps {
     static final int APP_SETTINGS = 10;
     /** A screen of the TV maker's own, in the bottom drawer only where the TV has it: a projector's keystone (#57). */
     static final int DEVICE = 11;
+    /** Optional Sports shortcuts page, opened from the top row. */
+    static final int SPORTS = 12;
     /** Image size of each card (16:9; on screen it shows up to ~330 px wide). */
     static final int TILE_W = 384, TILE_H = 216;
 
@@ -262,12 +264,13 @@ final class HomeApps {
         return shortcut(kind, key, label, symbol);
     }
 
-    // MARK: - Round top buttons (Explore, HDMI Inputs, Settings, and the App Store once added)
+    // MARK: - Round top buttons (Explore, HDMI Inputs, Settings, optional Sports and App Store)
 
     static final String TOP_EXPLORE = "explore", TOP_INPUTS = "inputs", TOP_SETTINGS = "settings", TOP_STORE = "store";
-    /** Every round top button, in the default order: the App Store one comes last, and only once added. */
+    static final String TOP_SPORTS = "sports";
+    /** Every round top button, in the default order; Sports and App Store are optional. */
     static final List<String> TOP_ALL = Collections.unmodifiableList(
-            java.util.Arrays.asList(TOP_EXPLORE, TOP_INPUTS, TOP_SETTINGS, TOP_STORE));
+            java.util.Arrays.asList(TOP_EXPLORE, TOP_INPUTS, TOP_SETTINGS, TOP_SPORTS, TOP_STORE));
     static final int MAX_TOP = TOP_ALL.size();
 
     /** Every top button's key in the saved order (a hidden one keeps its slot); keys never saved go last. */
@@ -292,7 +295,10 @@ final class HomeApps {
                 case TOP_SETTINGS:
                     items.add(action(SETTINGS, key, Strings.get(R.string.settings_2), "settings"));
                     break;
-                default: {   // TOP_STORE
+                case TOP_SPORTS:
+                    if (Prefs.showSports()) items.add(action(SPORTS, key, Strings.get(R.string.sports_button), "live_tv"));
+                    break;
+                case TOP_STORE: {
                     String pkg = c == null || !Prefs.storeButton() ? null : storePackage(c);
                     if (pkg == null) break;   // off, or no store on this TV: the saved slot stays, no dead button
                     Item it = action(APP, key, Strings.get(R.string.app_store), "store");
@@ -652,6 +658,10 @@ final class HomeApps {
                 break;
             case EXPLORE:
                 intent = new Intent().setComponent(new ComponentName(a, ExploreActivity.class));
+                break;
+            case SPORTS:
+                if (!Prefs.showSports()) return false;
+                intent = new Intent().setComponent(new ComponentName(a, SportsActivity.class));
                 break;
             case DEVICE:
                 // A fresh task: else Back walks through whatever the maker's settings app had open before

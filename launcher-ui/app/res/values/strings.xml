@@ -511,6 +511,7 @@
     <string name="wallpaper_empty">"No PNG pictures have been pushed yet."</string>
     <string name="ok_to_search_again">"OK to search again."</string>
     <string name="try_again_later">"try again later."</string>
+    <string name="sports_button">"Sports"</string>
     <string name="sports_title">"Sports shortcuts"</string>
     <string name="sports_description">"Shortcuts only — no live scores or schedules. Availability, language and subscriptions are managed by each app."</string>
     <string name="sports_input">"Open configured TV input"</string>

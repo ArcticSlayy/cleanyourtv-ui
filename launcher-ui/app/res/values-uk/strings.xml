@@ -519,6 +519,7 @@
     <string name="wallpaper_empty">"Зображення PNG ще не надіслано."</string>
     <string name="ok_to_search_again">"OK, щоб шукати знову."</string>
     <string name="try_again_later">"спробуйте пізніше."</string>
+    <string name="sports_button">"Спорт"</string>
     <string name="sports_title">"Спортивні ярлики"</string>
     <string name="sports_description">"Лише ярлики — без результатів наживо чи розкладів. Доступність, мову та підписки визначає кожен застосунок."</string>
     <string name="sports_input">"Відкрити налаштований телевхід"</string>
