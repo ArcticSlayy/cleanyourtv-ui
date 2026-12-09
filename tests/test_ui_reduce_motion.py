@@ -39,7 +39,7 @@ class ReduceMotionSource(unittest.TestCase):
         adds = re.findall(r"l\.add\(([^;]*)\);", labels)
         self.assertEqual(adds.index("motionLabel"), rows["MOTION_ROW"])
         self.assertEqual(rows["MOTION_ROW"], rows["PRESETS_ROW"] + 1)
-        self.assertEqual(rows["COIN_ROWS"], rows["MOTION_ROW"] + 1)
+        self.assertEqual(rows["COIN_ROWS"], rows["WALLPAPER_ROW"] + 1)
         self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
         self.assertIn("v[MOTION_ROW] = motionValue;", settings)
         self.assertIn("return motionSummary;", settings)

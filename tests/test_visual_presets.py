@@ -24,7 +24,7 @@ class VisualPresetsSource(unittest.TestCase):
         self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
         self.assertIn('v[PRESETS_ROW] = "›";', settings)
         self.assertIn("if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];", settings)
-        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == settingLabels().length - 1) return;", settings)
+        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == settingLabels().length - 1) return;", settings)
         route = settings.split("screen == HOME_SETTINGS && focus == PRESETS_ROW) {")[1].split("} else")[0]
         self.assertIn("new VisualPresets(activity, this::invalidate)", route)
         pause = settings.split("void onPause() {")[1].split("super.onPause();")[0]
@@ -40,12 +40,30 @@ class VisualPresetsSource(unittest.TestCase):
         self.assertIn("halo.drawPreview(canvas, card, 18 * k, k, session.glow());", dialog)
         self.assertEqual(set(re.findall(r"Prefs\.(set\w+)\(", read("VisualLookSession.java"))), {"setTheme", "setFocusGlow"})
 
+class WallpaperSource(unittest.TestCase):
+    def test_override_and_rotation(self):
+        home = read("HomeView.java")
+        self.assertIn("if (wallpaper.draw(c, Ui.clamp(drawer.value))) return;", home)
+        self.assertIn("if (wallpaper.active() || b == bgTo) return;", home)
+        self.assertIn("bgFrom = bgTo = null;", home)
+        self.assertIn("wallpaper.close();", home.split("void pause() {")[1])
+        wallpaper = read("HomeWallpaper.java")
+        draw = wallpaper.split("boolean draw(Canvas")[1].split("void close()")[0]
+        self.assertNotIn("decode", draw)
+        self.assertNotIn("Prefs.", draw)
+        self.assertIn("Prefs.advanceWallpaperIndex(", wallpaper)
+        self.assertIn("WALLPAPER_ROW = 17, COIN_ROWS = 18", read("SettingsActivity.java"))
+
+
 class VisualPresetsBehavior(unittest.TestCase):
     def test_session_and_real_prefs(self):
         self.behavior("VisualPresetsTest", "PASS visual presets")
 
     def test_reduce_motion_and_real_prefs(self):
         self.behavior("ReduceMotionTest", "PASS reduce motion")
+
+    def test_wallpaper_and_real_prefs(self):
+        self.behavior("WallpaperTest", "PASS wallpaper")
 
     def behavior(self, main, expected):
         home = os.environ.get("JAVA_HOME")
@@ -57,7 +75,7 @@ class VisualPresetsBehavior(unittest.TestCase):
         sources += [ROOT / "tests/remote_health/android/content" / n for n in ("ComponentName.java", "ContentResolver.java")]
         with tempfile.TemporaryDirectory() as out:
             build = subprocess.run([javac, "-encoding", "UTF-8", "-d", out, str(SRC / "Prefs.java"),
-                                    str(SRC / "VisualLookSession.java"), str(SRC / "Spring.java"), *map(str, sources)],
+                                    str(SRC / "VisualLookSession.java"), str(SRC / "Spring.java"), str(SRC / "HomeWallpaper.java"), *map(str, sources)],
                                    capture_output=True, text=True, timeout=60)
             self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
             run = subprocess.run([java, "-cp", out, "io.cleanyourtv.ui." + main, out],

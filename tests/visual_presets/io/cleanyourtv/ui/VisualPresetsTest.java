@@ -59,5 +59,5 @@ class Config {
 }
 class Ui { static void applyLanguage(Context c) {} }
 class R { static class bool { static final int dream_alone=1; } }
-class AppLog { static void w(String s) { throw new AssertionError(s); } }
+class AppLog { static void w(String s) { if (!s.equals("Home wallpaper unavailable; using default background")) throw new AssertionError(s); } }
 class Recent { static void clear(Context c) { throw new AssertionError("Recent mutation"); } }

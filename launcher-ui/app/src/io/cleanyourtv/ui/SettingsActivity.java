@@ -32,6 +32,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -48,9 +49,49 @@ import java.util.concurrent.Executors;
  */
 public class SettingsActivity extends Activity {
     private SettingsView view;
-    private AlertDialog remoteHelp;
+    private AlertDialog remoteHelp, wallpaperDialog;
     private VisualPresets visualPresets;
     private View preview;   // "Screensaver": the screensaver right here, in the style picked, without changing the system setting
+
+    private void showWallpaper() {
+        if (wallpaperDialog != null) wallpaperDialog.dismiss();
+        String title = Strings.get(R.string.home_wallpaper);
+        String[] pictures = Prefs.wallpaperPictures().split(",");
+        String picture = pictures[Prefs.wallpaperIndex() % pictures.length];
+        String[] rows = {
+                title + ", " + SettingsView.onOff(Prefs.wallpaper()),
+                Strings.get(R.string.wallpaper_picture) + ", " + (picture.isEmpty() ? "—" : picture),
+                Strings.get(R.string.wallpaper_dim) + ", " + Prefs.wallpaperDim() + "%",
+                Strings.get(R.string.wallpaper_scaling) + ", " + Strings.get("fit".equals(Prefs.wallpaperFit()) ? R.string.wallpaper_fit : R.string.wallpaper_fill),
+                Strings.get(R.string.wallpaper_next),
+                Strings.get(R.string.wallpaper_rotate) + ", " + SettingsView.onOff(Prefs.wallpaperRotate())};
+        wallpaperDialog = new AlertDialog.Builder(this).setTitle(title).setItems(rows, (dialog, which) -> {
+            if (which == 1) {
+                File[] files = TvConfig.dir(this).listFiles(f -> f.isFile() && Prefs.wallpaperName(f.getName()));
+                List<String> names = new ArrayList<>();
+                if (files != null) for (File f : files) names.add(f.getName());
+                Collections.sort(names);
+                List<String> available = names.subList(0, Math.min(5, names.size()));
+                AlertDialog.Builder picker = new AlertDialog.Builder(this).setTitle(Strings.get(R.string.wallpaper_picture))
+                        .setNegativeButton(Strings.get(R.string.back), (p, at) -> showWallpaper());
+                if (available.isEmpty()) picker.setMessage(Strings.get(R.string.wallpaper_empty));
+                else picker.setItems(available.toArray(new String[0]), (p, at) -> {
+                    Prefs.setWallpaperPictures(String.join(",", available));
+                    Prefs.setWallpaperIndex(at);
+                    showWallpaper();
+                });
+                wallpaperDialog = picker.show();
+                return;
+            }
+            if (which == 0) Prefs.setWallpaper(!Prefs.wallpaper());
+            else if (which == 2) Prefs.setWallpaperDim(Prefs.wallpaperDim() == 80 ? 40 : Prefs.wallpaperDim() + 20);
+            else if (which == 3) Prefs.setWallpaperFit("fill".equals(Prefs.wallpaperFit()) ? "fit" : "fill");
+            else if (which == 4 && !picture.isEmpty()) Prefs.setWallpaperIndex((Prefs.wallpaperIndex() + 1) % pictures.length);
+            else if (which == 5) Prefs.setWallpaperRotate(!Prefs.wallpaperRotate());
+            view.invalidate();
+            showWallpaper();
+        }).setNegativeButton(Strings.get(R.string.close), null).show();
+    }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,6 +122,7 @@ public class SettingsActivity extends Activity {
             remoteHelp.dismiss();
             remoteHelp = null;
         }
+        if (wallpaperDialog != null) { wallpaperDialog.dismiss(); wallpaperDialog = null; }
         if (visualPresets != null) {
             visualPresets.close();
             visualPresets = null;
@@ -140,7 +182,7 @@ public class SettingsActivity extends Activity {
         private final SettingsActivity activity;
         private final Scene scene = new Scene();
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Spring[] pop = new Spring[22];
+        private final Spring[] pop = new Spring[23];
         private boolean playingAllowed;   // NowPlaying.allowed: read when the settings show (a binder call, not per frame)
         private final List<String> appPkgs = new ArrayList<>(), appLabels = new ArrayList<>();
         // The list picker (the app of a remote button): what it shows, which one is in use, where we are.
@@ -613,7 +655,7 @@ public class SettingsActivity extends Activity {
         private static final String[] LANGUAGES = {"auto", "pt", "en", "es", "de", "ru", "uk", "fr", "tr", "he"}, UNITS = {"auto", "C", "F"}, THEMES = {"auto", "light", "dark"};
         private static final String[] CLOCKS = {"auto", "24h", "12h"}, STYLES = {"photos", "aurora", "google"};
         /** Home Settings: language, temperature, theme, top of the screen, clock, at power-on, system apps, OK on the screensaver, weather, city, forecast, quotes, now playing, focus glow, remote help, visual presets, reduce motion, then one row per coin. */
-        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, COIN_ROWS = 17;
+        private static final int TOP_ROW = 3, CLOCK_ROW = 4, POWER_ON_ROW = 5, SYSTEM_APPS_ROW = 6, SAVER_OK_ROW = 7, WEATHER_ROW = 8, CITY_ROW = 9, FORECAST_ROW = 10, QUOTES_ROW = 11, NOW_PLAYING_ROW = 12, GLOW_ROW = 13, REMOTE_HELP_ROW = 14, PRESETS_ROW = 15, MOTION_ROW = 16, WALLPAPER_ROW = 17, COIN_ROWS = 18;
 
         private static String styleName(String style) {
             return style.equals("aurora") ? Strings.get(R.string.clock_and_aurora)
@@ -644,6 +686,7 @@ public class SettingsActivity extends Activity {
             l.add(Strings.get(R.string.visual_presets));
             refreshMotionText();
             l.add(motionLabel);
+            l.add(Strings.get(R.string.home_wallpaper));
             l.add("Bitcoin");
             l.add("Ethereum");
             l.add("Solana");
@@ -681,6 +724,7 @@ public class SettingsActivity extends Activity {
             v[REMOTE_HELP_ROW] = "›";
             v[PRESETS_ROW] = "›";
             v[MOTION_ROW] = motionValue;
+            v[WALLPAPER_ROW] = onOff(Prefs.wallpaper());
             // No quotes widget, nowhere to show prices: the coins read as off (and stay locked) until it is back on.
             for (int i = COIN_ROWS; i < v.length - 1; i++) v[i] = onOff(Prefs.quotes() && Prefs.coin(i - COIN_ROWS));
             v[v.length - 1] = "›";
@@ -763,7 +807,7 @@ public class SettingsActivity extends Activity {
                 Prefs.setButton(b.id, appPkgs.get(next));
                 return;
             }
-            if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == settingLabels().length - 1) return;
+            if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == WALLPAPER_ROW || focus == settingLabels().length - 1) return;
             switch (focus) {
                 case 0: {
                     int at = java.util.Arrays.asList(LANGUAGES).indexOf(Prefs.language());
@@ -1275,6 +1319,9 @@ public class SettingsActivity extends Activity {
             } else if (screen == HOME_SETTINGS && focus == REMOTE_HELP_ROW) {
                 if (activity.remoteHelp != null) activity.remoteHelp.dismiss();
                 activity.remoteHelp = RemoteHelp.show(activity);
+                return;
+            } else if (screen == HOME_SETTINGS && focus == WALLPAPER_ROW) {
+                activity.showWallpaper();
                 return;
             } else if (screen == HOME_SETTINGS && focus == PRESETS_ROW) {
                 if (activity.visualPresets != null) activity.visualPresets.close();

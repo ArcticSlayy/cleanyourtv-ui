@@ -500,4 +500,13 @@
     <string name="preset_description">Local sample. Theme: %1$s. Focus glow: %2$s.</string>
     <string name="preset_sample">Sample app</string>
     <string name="preset_hint">OK opens visual presets.</string>
+    <string name="home_wallpaper">"Home wallpaper"</string>
+    <string name="wallpaper_picture">"Picture"</string>
+    <string name="wallpaper_dim">"Dim"</string>
+    <string name="wallpaper_scaling">"Scaling"</string>
+    <string name="wallpaper_fit">"Fit"</string>
+    <string name="wallpaper_fill">"Fill"</string>
+    <string name="wallpaper_next">"Next picture"</string>
+    <string name="wallpaper_rotate">"Rotate on Home open"</string>
+    <string name="wallpaper_empty">"No PNG pictures have been pushed yet."</string>
 </resources>

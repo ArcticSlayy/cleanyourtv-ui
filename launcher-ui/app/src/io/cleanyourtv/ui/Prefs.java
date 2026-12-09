@@ -90,6 +90,28 @@ final class Prefs {
 
     static void setReduceMotion(boolean on) { put("reduceMotion", on); }
 
+    static boolean wallpaper() { return sp().getBoolean("wallpaper", false); }
+    static void setWallpaper(boolean on) { put("wallpaper", on); }
+    static boolean wallpaperRotate() { return sp().getBoolean("wallpaperRotate", false); }
+    static void setWallpaperRotate(boolean on) { put("wallpaperRotate", on); }
+    static boolean wallpaperName(String name) { return name != null && name.matches("[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\\.(png|PNG)"); }
+    static String wallpaperPictures() {
+        String value = sp().getString("wallpaperPictures", "");
+        String[] names = value.split(",", -1);
+        if (value.isEmpty() || names.length > 5) return "";
+        for (String name : names) if (!wallpaperName(name)) return "";
+        return value;
+    }
+    static void setWallpaperPictures(String names) { put("wallpaperPictures", names); }
+    static int wallpaperIndex() { return Math.max(0, Math.min(4, sp().getInt("wallpaperIndex", 0))); }
+    // Rotation is visit state, not a settings change (HomeActivity otherwise recreates on every visit).
+    static void advanceWallpaperIndex(int index) { sp().edit().putInt("wallpaperIndex", Math.max(0, Math.min(4, index))).apply(); }
+    static void setWallpaperIndex(int index) { advanceWallpaperIndex(index); version++; }
+    static int wallpaperDim() { int n = sp().getInt("wallpaperDim", 60); return n == 40 || n == 80 ? n : 60; }
+    static void setWallpaperDim(int dim) { sp().edit().putInt("wallpaperDim", dim).apply(); version++; }
+    static String wallpaperFit() { return "fit".equals(sp().getString("wallpaperFit", "fill")) ? "fit" : "fill"; }
+    static void setWallpaperFit(String fit) { put("wallpaperFit", fit); }
+
     /** Optional focus halo; off by default so existing TVs keep the same rendering. */
     static boolean focusGlow() { return sp().getBoolean("focusGlow", false); }
     static void setFocusGlow(boolean on) { put("focusGlow", on); }

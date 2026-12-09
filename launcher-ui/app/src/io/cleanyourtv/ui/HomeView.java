@@ -114,6 +114,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private final Activity activity;
     private final Scene scene = new Scene();
+    private final HomeWallpaper wallpaper = new HomeWallpaper();
+    private boolean wallpaperGlass;
     private final HomeData data;
     private final Recs recs;
     private final NowPlaying.Watch playing;   // what an app plays, in the quotes' place (#67)
@@ -576,6 +578,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     void resume() {
         if (running) return;
         running = true;
+        openWallpaper();
         checkNight(false);
         long now = SystemClock.uptimeMillis();
         // Some remotes (Xiaomi's) send one Home press as a burst of 5 to 8, and each one pauses and resumes the home
@@ -619,6 +622,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     void pause() {
         if (!running) return;
         running = false;
+        wallpaper.close();
         handler.removeCallbacks(bgFollow);
         cancelReorder(true);
         handler.removeCallbacks(holdStart);
@@ -764,6 +768,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         k = w / 1920f;
         screen.set(0, 0, w, h);
         scene.setSize(w, h);
+        if (running) openWallpaper();
         makePaints();
         gridLabels = null;
         clockMinute = -1;
@@ -1084,7 +1089,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
      */
     private final Runnable bgFollow = new Runnable() {
         @Override public void run() {
-            if (!running || sheetOpen || drawerOpen || zone != Z_CARDS || cards.isEmpty()) return;
+            if (!running || wallpaper.active() || sheetOpen || drawerOpen || zone != Z_CARDS || cards.isEmpty()) return;
             Backdrop b = recs.backdrop(cards.get(Math.min(cardIndex, cards.size() - 1)));
             // Not built yet (updateCards shows it when it is), or already there: nothing to fade, no frame to draw
             if (b == null || b == bgTo) return;
@@ -1095,7 +1100,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Swaps the background with a cross-fade (from one image to another, from the gradient to an image, or back). */
     private void showBackdrop(Backdrop b) {
-        if (b == bgTo) return;
+        if (wallpaper.active() || b == bgTo) return;
         long up = SystemClock.uptimeMillis();
         // In the middle of another swap, start from whichever is more visible.
         if (bgFadeAt == 0 || fadeEase(bgFadeAt, up) >= 0.5f) bgFrom = bgTo;
@@ -1128,7 +1133,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** No photo: the glass reads the background's own gray (not Scene's default aurora, which isn't on screen). */
     private void neutralGlass() {
-        int color = blend(0xFFEBEBF0, 0xFF141416, night);
+        int color = blend(0xFFEBEBF0, 0xFF141416, dark());
         java.util.Arrays.fill(neutralFrostPx, color);
         scene.setFrost(neutralFrostPx);
         if (Backdrop.GLASS) {
@@ -1155,7 +1160,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean want = data.isNight(System.currentTimeMillis());
         if (want == nightTarget) return;
         nightTarget = want;
-        if (animate && running) {
+        if (animate && running && !wallpaper.active()) {
             nightFrom = night;
             nightAt = SystemClock.uptimeMillis();
         } else {
@@ -1180,6 +1185,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Redraws for the current night value (the glass now reads the lightened, blended or darkened photo). */
     private void nightChanged() {
+        if (wallpaper.active()) return;
         if (bgFadeAt == 0 && bgTo != null && bgTo.frost != null) {
             scene.setFrost(frostOf(bgTo));
             if (bgTo.lightGlass == null) {
@@ -1204,7 +1210,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** How dark it is: 0 = day, 1 = night (in between during the transition). */
     private float dark() {
-        return night;
+        return wallpaper.active() ? 1 : night;
     }
 
     /** The day color or the night color, depending on the night value (blended during the transition). */
@@ -1283,7 +1289,20 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     // MARK: - Background
 
+    private void openWallpaper() {
+        wallpaper.open(getContext(), w, h);
+        if (wallpaper.active() || wallpaperGlass) {
+            // Personal image owns the sky; glass uses a neutral dark tint, never the hidden pick.
+            bgFrom = bgTo = null;
+            bgFadeAt = 0;
+            neutralGlass();
+        }
+        wallpaperGlass = wallpaper.active();
+        if (wallpaperGlass) { nightAt = 0; night = nightTarget ? 1 : 0; }
+    }
+
     private void drawSky(Canvas c) {
+        if (wallpaper.draw(c, Ui.clamp(drawer.value))) return;
         drawLightSky(c);
     }
 
@@ -2156,7 +2175,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         boolean topChanged = aim(topFocus, !sheetOpen && zone == Z_TOP ? topIndex : -1, snap);
         heroChanged |= aim(cardFocus, !sheetOpen && zone == Z_CARDS ? cardIndex : -1, snap) | topChanged;
         handler.removeCallbacks(bgFollow);
-        if (!sheetOpen && zone == Z_CARDS && !cards.isEmpty()) handler.postDelayed(bgFollow, BG_FOLLOW_MS);
+        if (!wallpaper.active() && !sheetOpen && zone == Z_CARDS && !cards.isEmpty()) handler.postDelayed(bgFollow, BG_FOLLOW_MS);
         heroChanged |= aim(watchFocus, !sheetOpen && zone == Z_WATCH ? watchIndex : -1, snap);
         statusChanged |= topChanged;
         tilesDirty |= snap || tilesChanged;

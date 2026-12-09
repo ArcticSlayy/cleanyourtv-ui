@@ -162,6 +162,26 @@ final class TvConfig {
             if (o.has("show_system_apps")) Prefs.setSystemApps(o.getBoolean("show_system_apps"));
             if (o.has("screensaver_ok")) Prefs.setScreensaverOk(o.getBoolean("screensaver_ok"));
             if (o.has("app_store_button")) Prefs.setStoreButton(o.getBoolean("app_store_button"));
+            // Optional private wallpaper; missing keys leave TV choices alone.
+            if (o.has("wallpaper")) Prefs.setWallpaper(Boolean.TRUE.equals(o.get("wallpaper")));
+            if (o.has("wallpaper_rotate")) Prefs.setWallpaperRotate(Boolean.TRUE.equals(o.get("wallpaper_rotate")));
+            if (o.has("wallpaper_pictures")) {
+                JSONArray a = o.optJSONArray("wallpaper_pictures");
+                List<String> names = new ArrayList<>();
+                if (a != null && a.length() <= 5) for (int i = 0; i < a.length(); i++) {
+                    Object name = a.get(i);
+                    if (!(name instanceof String) || !Prefs.wallpaperName((String) name)) { names.clear(); break; }
+                    if (!names.contains(name)) names.add((String) name);
+                }
+                Prefs.setWallpaperPictures(String.join(",", names));
+                Prefs.setWallpaperIndex(0);
+            }
+            if (o.has("wallpaper_dim")) {
+                Object raw = o.get("wallpaper_dim");
+                double n = raw instanceof Number ? ((Number) raw).doubleValue() : 60;
+                Prefs.setWallpaperDim(n == 40 || n == 80 ? (int) n : 60);
+            }
+            if (o.has("wallpaper_fit")) Prefs.setWallpaperFit("fit".equals(o.get("wallpaper_fit")) ? "fit" : "fill");
             AppLog.w("config.json applied");
             return true;
         } catch (Exception e) {
