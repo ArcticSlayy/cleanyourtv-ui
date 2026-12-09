@@ -1224,6 +1224,7 @@ public class SettingsActivity extends Activity {
                 spoken.focusMoved();
                 return;
             } else if (screen == REMOTE_KEYS) {
+                if (RemoteKeys.buttons(c).isEmpty()) return; // Nothing to choose; keep the empty list and focus intact.
                 openPicker(keysScroll + focus + 1);
             } else if (screen == HOME_SETTINGS && focus == settingLabels().length - 1) {
                 editQuotes();
