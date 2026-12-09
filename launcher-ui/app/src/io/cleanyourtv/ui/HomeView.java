@@ -910,12 +910,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 heroLayer.invalidate();
             }
             if (!picksOn()) heroLayer.invalidate();
+            // The drawer cards also show minute-dependent rain and quote age, including their legacy snapshots.
+            if (drawerOpen && (Prefs.weather() || HomeData.quotesVisible())) drawerLayer.invalidate();
         }
 
-        // Busy: something is moving, or the sheet or the drawer is open.
+        // Visibility alone is not motion: a resting drawer/sheet uses the same 1 s clock tick as Home.
         boolean busy = tilesMoving || statusMoving || heroMoving || drawerItemsMoving || gridMoving || drawerMoving
-                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || sheetOpen || sheet.value > 0.001f
-                || drawerOpen || drawer.value > 0.001f || toast != null || !toasts.isEmpty();
+                || sheetMoving || toastFading || heroFading || bgFading || nightMoving || toast != null || !toasts.isEmpty();
         idle = !busy;
         if (busy) Choreographer.getInstance().postFrameCallback(this);
         else Choreographer.getInstance().postFrameCallbackDelayed(this, 1000);
@@ -2220,6 +2221,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void closeSheet() {
+        wake();   // also the remote's Apps key, outside onKey()
         sheetOpen = false;
         sheet.target = 0;
         retarget(false);
@@ -2421,6 +2423,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             final List<HomeApps.Item> o = apps ? HomeApps.others(c) : null;
             final List<HomeApps.Item> top = apps ? HomeApps.topButtons(c) : null;   // the App Store button, order, language
             handler.post(() -> {
+                wake();   // input/status changes may arrive while the drawer is resting
                 // A top button moved (or moving) since this read began: its order stays, and the next reload reads again.
                 if (top != null && (reordering || orderAtLoad != orderRevision)) appsStale = true;
                 else if (top != null) setLightButtons(top);

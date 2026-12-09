@@ -55,5 +55,33 @@ class DrawerSettleTest(unittest.TestCase):
         self.assertIn("if (s.settled()) continue;", helper)
 
 
+    def test_resting_overlays_use_clock_tick(self):
+        frame = body(source(), "@Override public void doFrame(long frameTimeNanos) {")
+        busy = frame.split("boolean busy = ", 1)[1].split(";", 1)[0]
+        for visibility in ("sheetOpen", "sheet.value", "drawerOpen", "drawer.value"):
+            self.assertNotIn(visibility, busy)
+        for work in ("tilesMoving", "statusMoving", "heroMoving", "drawerItemsMoving", "gridMoving",
+                     "drawerMoving", "sheetMoving", "toastFading", "heroFading", "bgFading", "nightMoving",
+                     "toast != null", "!toasts.isEmpty()"):
+            self.assertIn(work, busy)
+        self.assertIn("scroll.step(dt, reduceMotion)", frame)
+        self.assertIn("idle = !busy;", frame)
+        self.assertIn("if (busy) Choreographer.getInstance().postFrameCallback(this);", frame)
+        self.assertIn("else Choreographer.getInstance().postFrameCallbackDelayed(this, 1000);", frame)
+        clock = frame.split("if (updateClock()) {", 1)[1]
+        self.assertIn("if (drawerOpen && (Prefs.weather() || HomeData.quotesVisible())) drawerLayer.invalidate();", clock)
+
+    def test_inputs_and_async_updates_wake_resting_overlays(self):
+        text = source()
+        for signature in ("boolean onKey(KeyEvent e)", "private void pointAt(", "private void a11yFocus(",
+                          "public void onData()", "private void closeSheet()"):
+            self.assertIn("wake();", body(text, signature))
+        reload = body(text, "private void reload()")
+        callback = reload.split("handler.post(() -> {", 1)[1]
+        self.assertLess(callback.index("wake();"), callback.index("setDrawerItems(d)"))
+        wake = body(text, "private void wake()")
+        self.assertIn("removeFrameCallback(this)", wake)
+        self.assertIn("postFrameCallback(this)", wake)
+
 if __name__ == "__main__":
     unittest.main()
