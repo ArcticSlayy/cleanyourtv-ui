@@ -14,6 +14,9 @@ import java.io.InputStream;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -92,7 +95,7 @@ final class Images {
 
     /** From the disk cache when fresh, otherwise downloaded and saved. */
     static Bitmap fetch(String url) {
-        File f = dir == null ? null : new File(dir, Integer.toHexString(url.hashCode()) + "-" + url.length());
+        File f = dir == null ? null : new File(dir, diskKey(url));
         if (f != null && f.isFile() && System.currentTimeMillis() - f.lastModified() < TTL) {
             Bitmap b = decode(f, url);
             if (b != null) return b;
@@ -118,6 +121,18 @@ final class Images {
             return b;
         } catch (Exception e) {
             return f != null && f.isFile() ? decode(f, url) : null;   // offline: an old copy beats nothing
+        }
+    }
+
+    /** Full request identity; never adopt old hash/length entries whose URL cannot be verified. */
+    private static String diskKey(String url) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
+            StringBuilder key = new StringBuilder("sha256-");
+            for (byte b : digest) key.append(Character.forDigit((b >>> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+            return key.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError("Required SHA-256 unavailable", e);
         }
     }
 
