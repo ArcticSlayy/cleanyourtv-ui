@@ -1,0 +1,62 @@
+"""Visual presets: actual session/Prefs model and static native-dialog integration checks."""
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "launcher-ui/app/src/io/cleanyourtv/ui"
+
+def read(name):
+    return (SRC / name).read_text(encoding="utf-8")
+
+class VisualPresetsSource(unittest.TestCase):
+    def test_home_entry(self):
+        settings = read("SettingsActivity.java")
+        rows = {k: int(v) for k, v in re.findall(r"\b([A-Z_]+_ROWS?) = (\d+)", settings)}
+        labels = settings.split("private String[] settingLabels() {")[1].split("return l.toArray")[0]
+        adds = re.findall(r"l\.add\(([^;]*)\);", labels)
+        self.assertEqual(adds.index("Strings.get(R.string.visual_presets)"), rows["PRESETS_ROW"])
+        self.assertEqual(rows["PRESETS_ROW"], rows["REMOTE_HELP_ROW"] + 1)
+        self.assertLessEqual(len(adds), int(re.search(r"new Spring\[(\d+)\]", settings)[1]))
+        self.assertIn('v[PRESETS_ROW] = "›";', settings)
+        self.assertIn("if (row == REMOTE_HELP_ROW || row == PRESETS_ROW) return labels[row];", settings)
+        self.assertIn("if (focus == REMOTE_HELP_ROW || focus == PRESETS_ROW || focus == settingLabels().length - 1) return;", settings)
+        route = settings.split("screen == HOME_SETTINGS && focus == PRESETS_ROW) {")[1].split("} else")[0]
+        self.assertIn("new VisualPresets(activity, this::invalidate)", route)
+        pause = settings.split("void onPause() {")[1].split("super.onPause();")[0]
+        self.assertIn("visualPresets.close();", pause)
+
+    def test_local_preview_and_explicit_apply(self):
+        dialog = read("VisualPresets.java")
+        self.assertEqual(dialog.count("session.apply()"), 1)
+        self.assertIn(".setPositiveButton(Strings.get(R.string.apply), (d, which) -> { session.apply();", dialog)
+        self.assertIn(".setOnCancelListener(d -> cancelPreview())", dialog)
+        self.assertIn("isNight(System.currentTimeMillis(), session.theme())", dialog)
+        self.assertIn("return isNight(now, Prefs.theme());", read("HomeData.java"))
+        self.assertIn("halo.drawPreview(canvas, card, 18 * k, k, session.glow());", dialog)
+        self.assertEqual(set(re.findall(r"Prefs\.(set\w+)\(", read("VisualLookSession.java"))), {"setTheme", "setFocusGlow"})
+
+class VisualPresetsBehavior(unittest.TestCase):
+    def test_session_and_real_prefs(self):
+        home = os.environ.get("JAVA_HOME")
+        javac = str(Path(home) / "bin/javac") if home else shutil.which("javac")
+        java = str(Path(home) / "bin/java") if home else shutil.which("java")
+        if not javac or not java:
+            self.skipTest("requires JDK")
+        sources = sorted((ROOT / "tests/visual_presets").rglob("*.java"))
+        sources += [ROOT / "tests/remote_health/android/content" / n for n in ("ComponentName.java", "ContentResolver.java")]
+        with tempfile.TemporaryDirectory() as out:
+            build = subprocess.run([javac, "-encoding", "UTF-8", "-d", out, str(SRC / "Prefs.java"),
+                                    str(SRC / "VisualLookSession.java"), *map(str, sources)],
+                                   capture_output=True, text=True, timeout=60)
+            self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
+            run = subprocess.run([java, "-cp", out, "io.cleanyourtv.ui.VisualPresetsTest", out],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn("PASS visual presets", run.stdout)
+
+if __name__ == "__main__": unittest.main()

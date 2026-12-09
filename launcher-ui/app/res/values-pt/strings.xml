@@ -481,4 +481,13 @@
     <string name="remote_help_settings_unavailable">Ajustes de acessibilidade indisponíveis. Abra os ajustes da TV e procure Acessibilidade manualmente.</string>
     <string name="remote_help_hint">OK abre a ajuda do controle.</string>
     <string name="focus_glow">Brilho do foco</string>
+    <string name="visual_presets">Visuais</string>
+    <string name="preset_night">Noite com brilho</string>
+    <string name="preset_daylight">Dia tranquilo</string>
+    <string name="preset_automatic">Brilho automático</string>
+    <string name="preset_restore">Restaurar meu visual anterior</string>
+    <string name="preset_message">Amostra local: tema e brilho do foco. Só aparência; não muda apps, layout, rede ou fontes. Nada é salvo antes de Aplicar.</string>
+    <string name="preset_description">Amostra local. Tema: %1$s. Brilho do foco: %2$s.</string>
+    <string name="preset_sample">App de exemplo</string>
+    <string name="preset_hint">OK abre os visuais.</string>
 </resources>

@@ -498,4 +498,13 @@
     <string name="remote_help_settings_unavailable">Налаштування спеціальних можливостей недоступні. Відкрийте налаштування телевізора та знайдіть спеціальні можливості вручну.</string>
     <string name="remote_help_hint">OK відкриває допомогу з пультом.</string>
     <string name="focus_glow">Світіння фокуса</string>
+    <string name="visual_presets">Стилі оформлення</string>
+    <string name="preset_night">Нічне сяйво</string>
+    <string name="preset_daylight">Спокійне денне світло</string>
+    <string name="preset_automatic">Автоматичне сяйво</string>
+    <string name="preset_restore">Відновити попереднє оформлення</string>
+    <string name="preset_message">Локальний зразок: тема та сяйво фокуса. Змінюється лише оформлення, а не програми, розташування, мережа чи джерела. Нічого не зберігається до натискання «Застосувати».</string>
+    <string name="preset_description">Локальний зразок. Тема: %1$s. Сяйво фокуса: %2$s.</string>
+    <string name="preset_sample">Зразок програми</string>
+    <string name="preset_hint">OK відкриває стилі оформлення.</string>
 </resources>

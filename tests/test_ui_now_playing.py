@@ -96,7 +96,7 @@ class NowPlayingSource(unittest.TestCase):
         self.assertIn("l.add(Strings.get(R.string.now_playing_widget));", s)
         rows = dict(re.findall(r"\b([A-Z_]+_ROWS?) = (\d+)", s))
         self.assertEqual(int(rows["NOW_PLAYING_ROW"]), int(rows["QUOTES_ROW"]) + 1, "right after the quotes row")
-        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["REMOTE_HELP_ROW"]) + 1, "the coins stay last")
+        self.assertEqual(int(rows["COIN_ROWS"]), int(rows["PRESETS_ROW"]) + 1, "the coins stay last")
         self.assertIn("NowPlaying.allowed(getContext())", s)
         self.assertIn("R.string.now_playing_hint_not_allowed", s)
         self.assertGreaterEqual(int(re.search(r"new Spring\[(\d+)\]", s).group(1)), int(rows["COIN_ROWS"]) + 4)   # coins, dollar

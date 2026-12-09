@@ -152,7 +152,7 @@ class ScreensaverOkTest(unittest.TestCase):
     def test_preview_ok_watches_too(self):
         text = read("SettingsActivity.java")
         self.assertIn("Screensaver.isOk(event.getKeyCode()) && !event.isCanceled()) ((Screensaver.Show) preview).watch();", text)
-        self.assertIn("new Spring[20]", text)
+        self.assertGreaterEqual(int(re.search(r"new Spring\[(\d+)\]", text)[1]), 20)
 
     def test_hint_in_every_catalogue(self):
         for path in [APP / "res/values/strings.xml", *sorted((APP / "res").glob("values-*/strings.xml"))]:
