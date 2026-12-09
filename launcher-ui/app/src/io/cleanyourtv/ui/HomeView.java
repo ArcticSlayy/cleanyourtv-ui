@@ -1201,7 +1201,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Redraws for the current night value (the glass now reads the lightened, blended or darkened photo). */
     private void nightChanged() {
-        if (wallpaper.active()) return;
+        if (wallpaper.active()) { sky.invalidate(); return; }
         if (bgFadeAt == 0 && bgTo != null && bgTo.frost != null) {
             scene.setFrost(frostOf(bgTo));
             if (bgTo.lightGlass == null) {
@@ -1329,7 +1329,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     }
 
     private void drawSky(Canvas c) {
-        if (wallpaper.draw(c, Ui.clamp(drawer.value))) return;
+        if (wallpaper.draw(c, Ui.clamp(drawer.value), nightTarget)) return;
         drawLightSky(c);
     }
 

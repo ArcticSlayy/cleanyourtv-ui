@@ -43,7 +43,7 @@ class VisualPresetsSource(unittest.TestCase):
 class WallpaperSource(unittest.TestCase):
     def test_override_and_rotation(self):
         home = read("HomeView.java")
-        self.assertIn("if (wallpaper.draw(c, Ui.clamp(drawer.value))) return;", home)
+        self.assertIn("if (wallpaper.draw(c, Ui.clamp(drawer.value), nightTarget)) return;", home)
         self.assertIn("if (wallpaper.active() || b == bgTo) return;", home)
         self.assertIn("bgFrom = bgTo = null;", home)
         self.assertIn("wallpaper.close();", home.split("void pause() {")[1])

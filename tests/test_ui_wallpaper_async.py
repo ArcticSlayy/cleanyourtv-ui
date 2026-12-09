@@ -47,7 +47,7 @@ class HomeWallpaperAsyncTest(unittest.TestCase):
         self.assertNotIn("releaseAll(", close_body)
         self.assertNotIn("releaseCurrent(", close_body)
         self.assertIn("Prefs.advanceWallpaperIndex(", close_body)
-        draw_body = body(text, "    boolean draw(Canvas canvas, float drawer) {")
+        draw_body = body(text, "    boolean draw(Canvas canvas, float drawer, boolean night) {")
         self.assertIn("if (!fill) canvas.drawColor(0xFF000000);", draw_body)
         self.assertIn("if (prefetchPending) {", draw_body)
         self.assertIn("handler.post(prepareNext);", draw_body)
@@ -67,6 +67,24 @@ class HomeWallpaperAsyncTest(unittest.TestCase):
         pf = body(text, "    static File pictureFile(Context context, String name) throws IOException {")
         self.assertIn("getCanonicalFile()", pf)
         self.assertIn("if (!root.equals(file.getParentFile())) throw new IOException();", pf)
+
+    def test_scrims_cached_outside_draw_and_night_dim_clamped(self):
+        text = read("HomeWallpaper.java")
+        draw_body = body(text, "    boolean draw(Canvas canvas, float drawer, boolean night) {")
+        self.assertNotIn("new LinearGradient", draw_body)
+        self.assertNotIn("new Shader", draw_body)
+        self.assertNotIn("new Paint", draw_body)
+        self.assertNotIn("Prefs.", draw_body)
+        self.assertEqual(draw_body.count("canvas.drawRect("), 2)
+        self.assertIn("topScrim", draw_body)
+        self.assertIn("bottomScrim", draw_body)
+        self.assertIn("Math.min(MAX_DIM, dim + (night ? NIGHT_DIM_BOOST : 0))", draw_body)
+        scrims_body = body(text, "    private void updateScrims() {")
+        self.assertIn("if (scrimH == viewH) return;", scrims_body)
+        self.assertEqual(scrims_body.count("new LinearGradient("), 2)
+        home = read("HomeView.java")
+        self.assertIn("if (wallpaper.draw(c, Ui.clamp(drawer.value), nightTarget)) return;", home)
+        self.assertIn("if (wallpaper.active()) { sky.invalidate(); return; }", body(home, "    private void nightChanged() {"))
 
 
 if __name__ == "__main__":

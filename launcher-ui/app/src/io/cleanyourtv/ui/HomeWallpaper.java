@@ -4,8 +4,10 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Handler;
 import java.io.DataInputStream;
 import java.io.File;
@@ -20,6 +22,8 @@ import java.util.concurrent.Executors;
 final class HomeWallpaper {
     /** Sharp enough stretched over a 1080p Home, at most 3.5 MB ARGB: about one Recs backdrop pick. */
     static final int MAX_W = 1280, MAX_H = 720;
+    static final int NIGHT_DIM_BOOST = 15, MAX_DIM = 90;
+    private static final float TOP_SCRIM_END = 0.30f, BOTTOM_SCRIM_START = 0.55f;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "home-wallpaper");
         t.setDaemon(true);
@@ -36,10 +40,12 @@ final class HomeWallpaper {
     private String inFlightCurrent = "", inFlightNext = "";
     private String[] names = new String[0];
     private boolean visible, rotate, fill, prefetchPending;
-    private int index, count, dim, viewW, viewH;
+    private int index, count, dim, viewW, viewH, scrimH;
     private volatile int generation;
     private final RectF destination = new RectF();
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint topScrim = new Paint(Paint.DITHER_FLAG);
+    private final Paint bottomScrim = new Paint(Paint.DITHER_FLAG);
     private final Set<String> failed = new HashSet<>(); // bounded by the configured names (Prefs.WALLPAPER_MAX)
 
     HomeWallpaper(Handler handler, Runnable onReady) {
@@ -67,6 +73,7 @@ final class HomeWallpaper {
         if (pictures.isEmpty()) { resetAll(); return; }
         names = pictures.split(",");
         visible = true;
+        updateScrims();
         rotate = Prefs.wallpaperRotate();
         fill = !"fit".equals(Prefs.wallpaperFit());
         count = names.length;
@@ -149,11 +156,18 @@ final class HomeWallpaper {
 
     boolean active() { return visible && image != null; }
 
-    boolean draw(Canvas canvas, float drawer) {
+    boolean draw(Canvas canvas, float drawer, boolean night) {
         if (!active()) return false;
         if (!fill) canvas.drawColor(0xFF000000); // letterbox for fit, no distortion
         canvas.drawBitmap(image, null, destination, paint);
-        canvas.drawColor(Math.round(255 * (1 - (1 - dim / 100f) * (1 - 0.42f * drawer))) << 24);
+        int effectiveDim = Math.min(MAX_DIM, dim + (night ? NIGHT_DIM_BOOST : 0));
+        float drawerKeep = 1 - 0.42f * drawer;
+        canvas.drawColor(Math.round(255 * (1 - (1 - effectiveDim / 100f) * drawerKeep)) << 24);
+        int scrimAlpha = Math.round(255 * drawerKeep);
+        topScrim.setAlpha(scrimAlpha);
+        bottomScrim.setAlpha(scrimAlpha);
+        canvas.drawRect(0, 0, viewW, viewH * TOP_SCRIM_END, topScrim);
+        canvas.drawRect(0, viewH * BOTTOM_SCRIM_START, viewW, viewH, bottomScrim);
         if (prefetchPending) {
             prefetchPending = false;
             handler.post(prepareNext);
@@ -258,6 +272,15 @@ final class HomeWallpaper {
     private String resolveIdentity(String name, int w, int h) {
         try { return identityOf(pictureFile(appContext, name), name, w, h); }
         catch (IOException e) { return ""; }
+    }
+
+    private void updateScrims() {
+        if (scrimH == viewH) return;
+        scrimH = viewH;
+        topScrim.setShader(new LinearGradient(0, 0, 0, viewH * TOP_SCRIM_END,
+                new int[] {0x8C000000, 0x4D000000, 0}, new float[] {0, 0.55f, 1}, Shader.TileMode.CLAMP));
+        bottomScrim.setShader(new LinearGradient(0, viewH, 0, viewH * BOTTOM_SCRIM_START,
+                new int[] {0x99000000, 0x59000000, 0}, new float[] {0, 0.55f, 1}, Shader.TileMode.CLAMP));
     }
 
     private void updateDestination() {
