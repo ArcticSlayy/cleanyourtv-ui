@@ -517,4 +517,6 @@
     <string name="wallpaper_next">"Наступне зображення"</string>
     <string name="wallpaper_rotate">"Змінювати при відкритті головного екрана"</string>
     <string name="wallpaper_empty">"Зображення PNG ще не надіслано."</string>
+    <string name="ok_to_search_again">"OK, щоб шукати знову."</string>
+    <string name="try_again_later">"спробуйте пізніше."</string>
 </resources>

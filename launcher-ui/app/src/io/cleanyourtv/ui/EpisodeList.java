@@ -77,7 +77,7 @@ final class EpisodeList extends LinearLayout {
                 });
             } catch (Exception e) {
                 main.post(() -> {
-                    if (mine == generation) loading.setText(Strings.get(R.string.couldnt_open_the_season_prefix) + e.getMessage());
+                    if (mine == generation) loading.setText(Strings.get(R.string.couldnt_open_the_season_prefix) + Strings.error(e));
                 });
             }
         }).start();
@@ -221,7 +221,7 @@ final class EpisodeList extends LinearLayout {
                         Tmdb.setEpisodeSeen(a, series, s, number, true);
                         main.post(relabel);
                     } catch (Exception ex) {
-                        main.post(() -> Toast.makeText(a, ex.getMessage(), Toast.LENGTH_LONG).show());
+                        main.post(() -> Toast.makeText(a, Strings.get(R.string.couldnt_save_the_rating_prefix) + Strings.error(ex), Toast.LENGTH_LONG).show());
                     }
                 }).start())
                 .show();

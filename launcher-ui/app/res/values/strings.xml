@@ -509,4 +509,6 @@
     <string name="wallpaper_next">"Next picture"</string>
     <string name="wallpaper_rotate">"Rotate on Home open"</string>
     <string name="wallpaper_empty">"No PNG pictures have been pushed yet."</string>
+    <string name="ok_to_search_again">"OK to search again."</string>
+    <string name="try_again_later">"try again later."</string>
 </resources>

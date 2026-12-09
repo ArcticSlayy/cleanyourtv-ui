@@ -112,7 +112,7 @@ public class ServicesActivity extends Activity {
                     List<Providers.Provider> got = Providers.region();
                     main.post(() -> build(got.size() > 40 ? got.subList(0, 40) : got));
                 } catch (Exception e) {
-                    main.post(() -> loading.setText(Strings.get(R.string.couldnt_fetch_the_services_prefix) + e.getMessage()));
+                    main.post(() -> loading.setText(Strings.get(R.string.couldnt_fetch_the_services_prefix) + Strings.error(e)));
                 }
             }).start();
         } else {

@@ -113,7 +113,7 @@ final class SleepTimer {
         try (FileOutputStream out = new FileOutputStream(new File(c.getFilesDir(), FILE))) {
             out.write(Long.toString(end).getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            AppLog.w("sleep timer not saved: " + e.getMessage());
+            AppLog.w("sleep timer not saved");
         }
     }
 
@@ -137,7 +137,7 @@ final class SleepTimer {
             c.startActivity(new Intent(c, SleepWarningActivity.class).putExtra(EXTRA_END, end)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {   // the sleep alarm still comes
-            AppLog.w("sleep timer warning: " + e.getMessage());
+            AppLog.w("sleep timer warning unavailable");
         }
     }
 

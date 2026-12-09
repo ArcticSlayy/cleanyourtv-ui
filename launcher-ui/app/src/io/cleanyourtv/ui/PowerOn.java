@@ -103,7 +103,7 @@ final class PowerOn {
                 a.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                         .setPackage(a.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (RuntimeException e) {
-                AppLog.w("at power-on: " + e.getMessage());
+                AppLog.w("at power-on: home launch failed");
             }
         } else {
             AppLog.w("at power-on: another screen is in front, nothing more");

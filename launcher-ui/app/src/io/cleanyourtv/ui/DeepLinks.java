@@ -59,7 +59,7 @@ final class DeepLinks {
                 if ((v = value(claims, "P8055")) != null) out.put("com.amazon.amazonvideo.livingroom", "https://app.primevideo.com/detail?gti=" + v);
             }
         } catch (Exception e) {
-            AppLog.w("deep link " + key + ": " + e.getMessage());
+            AppLog.w("deep link unavailable");
             return out;    // not cached: the next try may reach Wikidata
         }
         synchronized (CACHE) { CACHE.put(key, out); }
@@ -123,7 +123,7 @@ final class DeepLinks {
         if (i.resolveActivity(c.getPackageManager()) == null) return false;
         try {
             c.startActivity(i);
-            AppLog.w("deep link -> " + url);
+            AppLog.w("deep link opened");
             return true;
         } catch (Exception e) {
             return false;

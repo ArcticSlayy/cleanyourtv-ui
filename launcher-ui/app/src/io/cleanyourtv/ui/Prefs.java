@@ -170,7 +170,7 @@ final class Prefs {
         try {
             android.provider.Settings.Secure.putString(cr, "screensaver_components", google ? GOOGLE_SCREENSAVER : own);
         } catch (SecurityException e) {
-            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS: " + e.getMessage());
+            AppLog.w("screensaver not switched, no WRITE_SECURE_SETTINGS");
         }
     }
 
@@ -193,7 +193,7 @@ final class Prefs {
             if (!now.equals(pkg + "/.Screensaver") && !now.equals(pkg + "/.ScreensaverAlone")) return;
             android.provider.Settings.Secure.putString(cr, "screensaver_components", own);
         } catch (SecurityException e) {
-            AppLog.w("screensaver not moved, no WRITE_SECURE_SETTINGS: " + e.getMessage());
+            AppLog.w("screensaver not moved, no WRITE_SECURE_SETTINGS");
         }
     }
 

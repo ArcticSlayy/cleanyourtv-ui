@@ -293,7 +293,7 @@ final class HomeData {
                 }
             });
         } catch (RuntimeException e) {
-            AppLog.w("weather: no network callback: " + e.getMessage());
+            AppLog.w("weather: no network callback");
         }
     }
 
@@ -315,7 +315,7 @@ final class HomeData {
                     notifyListeners();
                 } catch (Exception e) {
                     pricesFailedAt = System.currentTimeMillis();
-                    AppLog.w("prices: " + e.getMessage());
+                    AppLog.w("prices unavailable");
                 } finally {
                     fetchingPrices = false;
                 }
@@ -334,7 +334,7 @@ final class HomeData {
                     notifyListeners();
                 } catch (Exception e) {
                     weatherFailedAt = System.currentTimeMillis();
-                    AppLog.w("weather: " + e.getMessage());
+                    AppLog.w("weather unavailable");
                 } finally {
                     fetchingWeather = false;
                 }

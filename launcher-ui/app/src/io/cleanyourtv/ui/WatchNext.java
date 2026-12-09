@@ -126,7 +126,7 @@ final class WatchNext {
             a.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            AppLog.w("couldn't open " + it.pkg + ": " + e.getClass().getSimpleName());
+            AppLog.w("continue watching app launch failed: " + e.getClass().getSimpleName());
             return false;
         }
     }

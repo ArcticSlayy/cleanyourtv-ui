@@ -63,7 +63,7 @@ public class PersonActivity extends Activity {
                 String biography = bio;
                 main.post(() -> { if (!isFinishing()) show(o, biography); });
             } catch (Exception e) {
-                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_person_prefix) + e.getMessage()));
+                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_person_prefix) + Strings.error(e)));
             }
         }).start();
     }

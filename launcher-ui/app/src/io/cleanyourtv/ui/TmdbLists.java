@@ -141,7 +141,7 @@ final class TmdbLists {
         try {
             listIds(c, true);
         } catch (Exception e) {
-            AppLog.w("tk lists: " + e.getMessage());
+            AppLog.w("tk lists unavailable");
         }
         return true;
     }
@@ -152,7 +152,7 @@ final class TmdbLists {
         if (!access.isEmpty() && read.startsWith("eyJ")) {
             new Thread(() -> {
                 try { call4("DELETE", "/auth/access_token", new JSONObject().put("access_token", access), read); }
-                catch (Exception e) { AppLog.w("tk sign-out: " + e.getMessage()); }
+                catch (Exception e) { AppLog.w("tk sign-out unavailable"); }
             }, "tk-signout").start();
         }
         Tmdb.signOut(c);
@@ -187,7 +187,7 @@ final class TmdbLists {
             sp.edit().putString("tk_lists", account + "|" + watching + "|" + watched).apply();
             return new String[] {watching, watched};
         } catch (JSONException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException("invalid response");
         }
     }
 
@@ -231,9 +231,9 @@ final class TmdbLists {
                 flushPending(c);
             } catch (Http4Exception e) {
                 if (e.code == 401) throw e;
-                AppLog.w("tk pending: " + e.getMessage());
+                AppLog.w("tk pending sync failed");
             } catch (IOException e) {
-                AppLog.w("tk pending: " + e.getMessage());
+                AppLog.w("tk pending sync failed");
             }
             try {
                 pull(c, listIds(c, false));
@@ -245,10 +245,10 @@ final class TmdbLists {
             if (e.code == 401) {
                 onLost(c);
             } else {
-                sp.edit().putString("tk_error", String.valueOf(e.getMessage())).apply();
+                sp.edit().putString("tk_error", "TMDB " + e.code).apply();
             }
         } catch (IOException | JSONException e) {
-            sp.edit().putString("tk_error", String.valueOf(e.getMessage())).apply();
+            sp.edit().putString("tk_error", "unavailable").apply();
         }
         return status(c);
     }
@@ -400,7 +400,7 @@ final class TmdbLists {
             }
         }
         new Thread(() -> {
-            try { flushPending(c); } catch (Exception e) { AppLog.w("tk seen: " + e.getMessage()); }
+            try { flushPending(c); } catch (Exception e) { AppLog.w("tk seen sync failed"); }
         }, "tk-lists").start();
     }
 
@@ -447,7 +447,7 @@ final class TmdbLists {
                 Tmdb.sp(c).edit().putString("tk_pending", all.toString()).apply();
             }
         } catch (JSONException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException("invalid response");
         }
     }
 }

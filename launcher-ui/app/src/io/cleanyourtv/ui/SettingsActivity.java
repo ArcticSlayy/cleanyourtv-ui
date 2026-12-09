@@ -524,7 +524,7 @@ public class SettingsActivity extends Activity {
             String error = recs.optString("error");
             int count = recs.optInt("count");
             if (!hasKey) line = Strings.get(R.string.no_tmdb_key_type_yours_under_tmdb_account);
-            else if (!error.isEmpty()) line = Strings.get(R.string.error_prefix) + error + ".";
+            else if (!error.isEmpty()) line = Strings.get(R.string.error_prefix) + Strings.recsError(error) + ".";
             else if (count > 0) line = Strings.get(R.string.picks_app_count, count);
             else line = Strings.get(R.string.fetching_titles);
             c.drawText(TextUtils.ellipsize(line, notice, 790 * k, TextUtils.TruncateAt.END).toString(), x, y + 42 * k, notice);
@@ -976,8 +976,8 @@ public class SettingsActivity extends Activity {
                     error = found.isEmpty() ? Strings.get(R.string.no_city_with_that_name) : "";
                 } catch (Exception e) {
                     found = new ArrayList<>();
-                    error = Strings.get(R.string.couldnt_search_now_prefix) + e.getMessage();
-                    AppLog.w("city search: " + e.getMessage());
+                    error = Strings.get(R.string.couldnt_search_now_prefix) + Strings.get(R.string.ok_to_search_again);
+                    AppLog.w("city search unavailable");
                 }
                 List<String[]> result = found;
                 String message = error;
@@ -1341,7 +1341,7 @@ public class SettingsActivity extends Activity {
                     getContext().startActivity(new android.content.Intent("dreamx.two.panel.SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException ex) {
-                    AppLog.w("Google screensaver settings: " + ex.getMessage());
+                    AppLog.w("Google screensaver settings unavailable");
                 }
                 return;
             } else if (focus == 0) {

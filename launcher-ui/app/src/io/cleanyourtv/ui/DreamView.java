@@ -173,7 +173,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
             glassShader = new RuntimeShader(Shaders.GLASS_TEXT);
             glassPaint.setShader(glassShader);
         } catch (RuntimeException | LinkageError e) {   // Android 9 to 12: no AGSL
-            AppLog.w("glass clock unavailable: " + e.getMessage());
+            AppLog.w("glass clock unavailable");
             glassShader = null;
         }
         black.setColor(0xFF000000);
@@ -329,7 +329,7 @@ final class DreamView extends View implements Choreographer.FrameCallback, HomeD
                 images = Backdrop.photo(file, PW, PH, light);
                 images[0] = Backdrop.gpu(withScrims(images[0], light[0], light[1]));
             } catch (Exception | OutOfMemoryError e) {
-                AppLog.w("screensaver: photo for “" + chosen.title + "”: " + e.getMessage());
+                AppLog.w("screensaver: photo unavailable");
             }
             final Bitmap[] ready = images;
             handler.post(() -> {

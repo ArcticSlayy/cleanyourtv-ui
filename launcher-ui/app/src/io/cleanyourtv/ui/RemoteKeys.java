@@ -93,7 +93,7 @@ final class RemoteKeys {
                         if (id != null) out.add(new Button(id, b.optString("name", id), b.optString("default")));
                     }
                 } catch (Exception e) {
-                    AppLog.w("remote.json not read: " + e.getMessage());
+                    AppLog.w("remote.json not read");
                     out.clear();
                     cachedVendor = -1;
                     cachedProduct = -1;

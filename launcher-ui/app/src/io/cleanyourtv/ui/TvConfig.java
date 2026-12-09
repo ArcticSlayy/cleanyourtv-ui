@@ -128,7 +128,7 @@ final class TvConfig {
                 for (java.util.Iterator<String> it = buttons.keys(); it.hasNext(); ) {
                     String key = it.next(), action = buttons.optString(key);
                     if (validButton(key) && validAction(action)) Prefs.setButton(key, action);
-                    else AppLog.w("config.json: button " + key + " skipped");
+                    else AppLog.w("config.json: button skipped");
                 }
             }
             JSONArray appKeys = o.optJSONArray("app_keys");
@@ -136,7 +136,7 @@ final class TvConfig {
                 for (int i = 0; i < appKeys.length(); i++) {
                     String[] b = appKey(appKeys.optString(i));
                     if (b != null && validAction(b[1])) Prefs.setButton(b[0], b[1]);
-                    else AppLog.w("config.json: app_keys " + appKeys.optString(i) + " skipped");
+                    else AppLog.w("config.json: app_keys entry skipped");
                 }
             }
             JSONObject providers = o.optJSONObject("providers");
@@ -185,7 +185,7 @@ final class TvConfig {
             AppLog.w("config.json applied");
             return true;
         } catch (Exception e) {
-            AppLog.w("config.json not applied: " + e.getMessage());
+            AppLog.w("config.json not applied");
             return false;
         }
     }
@@ -218,7 +218,7 @@ final class TvConfig {
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
             out.write(remote.toString(2).getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            AppLog.w("config.json: remote not written: " + e.getMessage());
+            AppLog.w("config.json: remote not written");
             return;
         }
         if (!tmp.renameTo(new File(dir, "remote.json"))) AppLog.w("config.json: remote not written");

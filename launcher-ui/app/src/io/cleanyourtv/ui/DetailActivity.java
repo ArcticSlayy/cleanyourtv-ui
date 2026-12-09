@@ -166,7 +166,7 @@ public class DetailActivity extends Activity {
                     }
                 }
             } catch (Exception e) {
-                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_title_prefix) + e.getMessage()));
+                main.post(() -> loading.setText(Strings.get(R.string.couldnt_open_this_title_prefix) + Strings.error(e)));
             }
         }).start();
     }
@@ -929,7 +929,7 @@ public class DetailActivity extends Activity {
                 task.run();
                 main.post(this::labels);
             } catch (Exception e) {
-                main.post(() -> Toast.makeText(this, failure + e.getMessage(), Toast.LENGTH_LONG).show());
+                main.post(() -> Toast.makeText(this, failure + Strings.error(e), Toast.LENGTH_LONG).show());
             }
         }).start();
     }

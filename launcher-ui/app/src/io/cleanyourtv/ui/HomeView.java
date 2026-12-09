@@ -453,7 +453,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 connectivity.registerDefaultNetworkCallback(statusNetwork, handler);
                 networkRegistered = true;
             } catch (RuntimeException e) {
-                AppLog.w("status icons: no network callback: " + e.getMessage());
+                AppLog.w("status icons: no network callback");
             }
         }
         if (!drivesRegistered) {
@@ -469,7 +469,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 else getContext().registerReceiver(drivesChanged, f);
                 drivesRegistered = true;
             } catch (RuntimeException e) {
-                AppLog.w("status icons: no drive receiver: " + e.getMessage());
+                AppLog.w("status icons: no drive receiver");
             }
         }
     }
@@ -521,7 +521,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             apps = (LauncherApps) a.getSystemService(Context.LAUNCHER_APPS_SERVICE);
             if (apps != null) apps.registerCallback(packages, handler);
         } catch (RuntimeException e) {   // some projectors (Rockchip rk3566 HY300) ship without the launcherapps service
-            AppLog.w("no app-change callback: " + e.getMessage());
+            AppLog.w("no app-change callback");
             apps = null;
         }
         launcherApps = apps;

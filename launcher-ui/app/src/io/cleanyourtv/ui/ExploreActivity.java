@@ -900,7 +900,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                 try {
                     titles = s.load.call();
                 } catch (Exception e) {
-                    AppLog.w("explore " + s.title + ": " + e.getMessage());
+                    AppLog.w("explore section unavailable");
                     titles = new ArrayList<>();
                 }
                 final List<Tmdb.Title> got = titles;
@@ -1125,7 +1125,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                         else problem = Strings.get(R.string.tmdb_connect_for_favorites_and_ratings);
                 }
             } catch (Exception e) {
-                problem = Strings.get(R.string.couldnt_load_prefix) + e.getMessage();
+                problem = Strings.get(R.string.couldnt_load_prefix) + Strings.error(e);
             }
             List<Tmdb.Title> got = titles;
             String why = problem;
@@ -1291,7 +1291,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                 try {
                     got = pager.page(want);
                 } catch (Exception e) {
-                    AppLog.w("explore feed: " + e.getMessage());
+                    AppLog.w("explore feed unavailable");
                     got = null;
                 }
                 List<Tmdb.Title> list = got;
@@ -1432,7 +1432,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                 int f = favs;
                 main.post(() -> { if (my == catGen && !isFinishing()) favChip.count(f > 0 ? number(f) : ""); });
             } catch (Exception e) {
-                AppLog.w("explore favorites count: " + e.getMessage());
+                AppLog.w("explore favorites count unavailable");
             }
         });
         List<Category> cached = catCache.get(kind);
@@ -1451,7 +1451,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                     if (g != null && g.optInt("id") > 0) cats.add(new Category(kind, g.optInt("id"), g.optString("name")));
                 }
             } catch (Exception e) {
-                AppLog.w("explore genres: " + e.getMessage());
+                AppLog.w("explore genres unavailable");
             }
             int[] left = {cats.size()};
             for (Category c : cats) {
@@ -1692,7 +1692,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                         if (t.kind.equals(c.kind)) got.add(t);
                     }
                 } catch (Exception e) {
-                    AppLog.w("explore " + c.name + ": " + e.getMessage());
+                    AppLog.w("explore category unavailable");
                 }
                 sortLocal(got, sortNow);
                 main.post(() -> {
@@ -2509,7 +2509,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
                 }
             }
         } catch (Exception e) {
-            AppLog.w("explore banner: " + e.getMessage());
+            AppLog.w("explore banner unavailable");
         }
         return out;
     }
@@ -2607,7 +2607,7 @@ public class ExploreActivity extends Activity implements TitleMenu.Host {
             }
             for (Service s : byApp.values()) out.add(new Service(s.key, s.name, ids.get(s.key).toString(), s.logo));
         } catch (Exception e) {
-            AppLog.w("explore services: " + e.getMessage());
+            AppLog.w("explore services unavailable");
             return out;   // not kept: the next page asks again
         }
         if (out.size() > 12) out = new ArrayList<>(out.subList(0, 12));

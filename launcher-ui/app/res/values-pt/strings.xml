@@ -500,4 +500,6 @@
     <string name="wallpaper_next">"Próxima imagem"</string>
     <string name="wallpaper_rotate">"Trocar ao abrir o início"</string>
     <string name="wallpaper_empty">"Nenhuma imagem PNG foi enviada."</string>
+    <string name="ok_to_search_again">"OK para buscar de novo."</string>
+    <string name="try_again_later">"tente de novo depois."</string>
 </resources>
