@@ -160,7 +160,11 @@ tool() {
 }
 D8="$(tool d8)"
 APKSIGNER="$(tool apksigner)"
-"$D8" --release --min-api 28 --lib "$AJ" --output out $(find out/classes -name '*.class')
+# One jar instead of every .class on the command line: d8.bat runs through cmd.exe, whose 8191-character
+# limit the class list outgrows on Windows ("The command line is too long").
+rm -f out/classes.jar
+"${JAVA_HOME:+$JAVA_HOME/bin/}jar" cf out/classes.jar -C out/classes .
+"$D8" --release --min-api 28 --lib "$AJ" --output out out/classes.jar
 if command -v zip >/dev/null 2>&1; then
   (cd out && zip -qj base.apk classes.dex)
 else
